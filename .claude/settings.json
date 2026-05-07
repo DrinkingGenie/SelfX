@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e ' *)",
+      "Bash(python3 -c \"import urllib.parse; print\\(urllib.parse.quote\\('Brand_assets/ChatGPT Image May 2, 2026, 07_32_50 PM.png', safe='/'\\)\\)\")",
+      "Bash(sips -g pixelWidth -g pixelHeight \"/Users/amiraliakhavi/Selfex/Brand_assets/selfx-logo.png\")",
+      "Bash(python3 -c ' *)",
+      "Bash(python3)"
+    ]
+  }
+}

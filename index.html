@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SelfX — Know Your Skin. Love Yourself.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          orange: { DEFAULT: '#F76C1D', dark: '#D9571A', light: '#FEF0E7', muted: 'rgba(247,108,29,0.12)' },
+          ink:    { DEFAULT: '#111008', 90: '#2A2820', 80: '#44423A', 60: '#6B6960', 40: '#9A9890', 20: '#C9C8C4', 10: '#E8E7E3' },
+          cream:  '#F8F3ED',
+          sand:   '#EDE5D8',
+          mist:   '#FAF7F4',
+        },
+        fontFamily: {
+          serif: ['"Playfair Display"', 'Georgia', 'serif'],
+          sans:  ['Inter', 'system-ui', 'sans-serif'],
+        },
+        boxShadow: {
+          'card':  '0 2px 8px rgba(17,16,8,0.06), 0 8px 24px rgba(17,16,8,0.06)',
+          'float': '0 8px 32px rgba(17,16,8,0.12), 0 32px 64px rgba(17,16,8,0.08)',
+          'orange':'0 4px 20px rgba(247,108,29,0.35)',
+          'orange-lg':'0 8px 40px rgba(247,108,29,0.45)',
+        },
+        letterSpacing: { tighter: '-0.03em', tight: '-0.02em' },
+      }
+    }
+  }
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #F8F3ED; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+  /* Screen system */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+  .screen-fade { animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) both; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:none; } }
+
+  /* Typography */
+  .display { font-family: 'Playfair Display', Georgia, serif; }
+
+  /* Easing */
+  .ease-spring { transition-timing-function: cubic-bezier(0.16,1,0.3,1); }
+
+  /* Scan animation */
+  @keyframes scanLine {
+    0%   { top: 8%; opacity: 1; }
+    85%  { top: 88%; opacity: 1; }
+    100% { top: 88%; opacity: 0; }
+  }
+  @keyframes scanPulse {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50%       { opacity: 1;   transform: scale(1.05); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-10px); }
+  }
+  @keyframes dots {
+    0%, 20%  { opacity: 0; }
+    40%       { opacity: 1; }
+    80%, 100% { opacity: 0; }
+  }
+  .dot-1 { animation: dots 1.4s infinite 0s; }
+  .dot-2 { animation: dots 1.4s infinite 0.2s; }
+  .dot-3 { animation: dots 1.4s infinite 0.4s; }
+
+  /* Score ring */
+  .ring-track { stroke: #EDE5D8; }
+  .ring-fill   {
+    stroke: #F76C1D;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* Metric bar */
+  .metric-fill {
+    height: 100%; border-radius: 9999px;
+    background: #F76C1D;
+    width: 0%;
+    transition: width 1.2s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* Choice button */
+  .choice {
+    border: 1.5px solid #EDE5D8;
+    background: white;
+    border-radius: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: border-color 0.2s cubic-bezier(0.16,1,0.3,1),
+                background 0.2s cubic-bezier(0.16,1,0.3,1),
+                transform 0.2s cubic-bezier(0.16,1,0.3,1),
+                box-shadow 0.2s cubic-bezier(0.16,1,0.3,1);
+    display: flex; align-items: center; gap: 12px;
+    text-align: left;
+  }
+  .choice:hover {
+    border-color: #F76C1D;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(247,108,29,0.12);
+  }
+  .choice.selected {
+    border-color: #F76C1D;
+    background: #FEF0E7;
+    box-shadow: 0 4px 16px rgba(247,108,29,0.2);
+  }
+  .choice:focus-visible { outline: 2px solid #F76C1D; outline-offset: 2px; }
+  .choice:active { transform: scale(0.98); }
+
+  /* Multi-choice */
+  .choice-multi.selected .check-box {
+    background: #F76C1D; border-color: #F76C1D;
+  }
+  .choice-multi.selected .check-box::after {
+    content: '';
+    display: block; width: 6px; height: 10px;
+    border: 2px solid white; border-top: none; border-left: none;
+    transform: rotate(45deg) translate(-1px,-1px);
+  }
+
+  /* Primary button */
+  .btn-primary {
+    background: #F76C1D; color: white;
+    border-radius: 9999px; padding: 15px 36px;
+    font-weight: 500; font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase;
+    border: none; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(247,108,29,0.35);
+    transition: background 0.2s, box-shadow 0.2s, transform 0.2s cubic-bezier(0.16,1,0.3,1);
+  }
+  .btn-primary:hover { background: #D9571A; box-shadow: 0 8px 32px rgba(247,108,29,0.45); transform: translateY(-2px); }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-primary:focus-visible { outline: 2px solid #F76C1D; outline-offset: 3px; }
+
+  /* Secondary button */
+  .btn-secondary {
+    background: transparent; color: #111008;
+    border: 1.5px solid #EDE5D8; border-radius: 9999px;
+    padding: 13px 28px; font-weight: 500; font-size: 0.875rem;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.2s cubic-bezier(0.16,1,0.3,1);
+  }
+  .btn-secondary:hover { border-color: #111008; background: #111008; color: white; transform: translateY(-1px); }
+  .btn-secondary:active { transform: scale(0.97); }
+  .btn-secondary:focus-visible { outline: 2px solid #111008; outline-offset: 3px; }
+
+  /* Product card */
+  .product-card {
+    background: white; border-radius: 20px; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(17,16,8,0.06), 0 8px 24px rgba(17,16,8,0.06);
+    transition: transform 0.3s cubic-bezier(0.16,1,0.3,1),
+                box-shadow 0.3s cubic-bezier(0.16,1,0.3,1);
+    will-change: transform;
+  }
+  .product-card:hover {
+    transform: translateY(-8px) scale(1.01);
+    box-shadow: 0 16px 48px rgba(17,16,8,0.12), 0 4px 16px rgba(247,108,29,0.14);
+  }
+
+  /* Nav link */
+  .nav-link {
+    font-size: 0.8rem; letter-spacing: 0.07em; text-transform: uppercase;
+    color: #6B6960; font-weight: 500; text-decoration: none;
+    transition: color 0.2s;
+    cursor: pointer;
+  }
+  .nav-link:hover { color: #F76C1D; }
+  .nav-link:focus-visible { outline: 2px solid #F76C1D; outline-offset: 2px; border-radius: 2px; }
+
+  /* Progress bar */
+  .progress-fill {
+    height: 100%; border-radius: 9999px;
+    background: #F76C1D;
+    transition: width 0.5s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* Scan dot grid */
+  .scan-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: rgba(247,108,29,0.6);
+    animation: scanPulse 2s infinite;
+  }
+
+  /* Grain texture overlay */
+  .grain::before {
+    content: '';
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+  }
+
+  /* Language selection */
+  .lang-btn {
+    border: 1.5px solid #EDE5D8; background: white; border-radius: 18px;
+    padding: 22px 16px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    transition: border-color 0.2s cubic-bezier(0.16,1,0.3,1),
+                transform 0.2s cubic-bezier(0.16,1,0.3,1),
+                box-shadow 0.2s cubic-bezier(0.16,1,0.3,1);
+    will-change: transform;
+  }
+  .lang-btn:hover { border-color: #F76C1D; transform: translateY(-3px); box-shadow: 0 8px 24px rgba(247,108,29,0.16); }
+  .lang-btn:active { transform: scale(0.97); }
+  .lang-btn:focus-visible { outline: 2px solid #F76C1D; outline-offset: 2px; border-radius: 18px; }
+  .lang-flag { font-size: 2.2rem; line-height: 1; }
+  .lang-name { font-size: 0.9rem; font-weight: 500; color: #111008; font-family: inherit; }
+  .lang-native { font-size: 0.75rem; color: #9A9890; }
+
+  /* RTL support */
+  [dir="rtl"] .screen-fade { animation: fadeUpRTL 0.5s cubic-bezier(0.16,1,0.3,1) both; }
+  @keyframes fadeUpRTL { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:none; } }
+  [dir="rtl"] .routine-step { border-left: none; border-right: 2px solid #EDE5D8; padding-left: 0; padding-right: 28px; margin-left: 0; margin-right: 12px; }
+  [dir="rtl"] .routine-step::before { left: auto; right: -13px; }
+  [dir="rtl"] .routine-step:hover { border-right-color: #F76C1D; }
+
+  /* Product image area */
+  .product-img-area {
+    height: 128px; display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+  }
+  .product-img-area .p-emoji {
+    font-size: 3.5rem; line-height: 1;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.12));
+    position: relative; z-index: 1;
+  }
+
+  /* Logo blend — used on light backgrounds only */
+  .logo-blend { mix-blend-mode: multiply; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #F8F3ED; }
+  ::-webkit-scrollbar-thumb { background: #C9C8C4; border-radius: 3px; }
+
+  /* Email capture input */
+  .email-input {
+    flex: 1; padding: 14px 20px; border-radius: 9999px;
+    border: 1.5px solid #EDE5D8; background: #FAF7F4;
+    font-size: 0.9rem; color: #111008; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  .email-input::placeholder { color: #9A9890; }
+  .email-input:focus { border-color: #F76C1D; box-shadow: 0 0 0 3px rgba(247,108,29,0.12); }
+
+  /* Routine step */
+  .routine-step {
+    border-left: 2px solid #EDE5D8;
+    padding-left: 20px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .routine-step::before {
+    content: attr(data-num);
+    position: absolute; left: -13px; top: 0;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: white; border: 2px solid #EDE5D8;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; font-weight: 600; color: #6B6960;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .routine-step:hover { border-color: #F76C1D; }
+  .routine-step:hover::before { background: #F76C1D; border-color: #F76C1D; color: white; }
+</style>
+</head>
+<body class="bg-mist">
+
+<!-- ══════════════════════════════════════ SCREEN: LANGUAGE ═══ -->
+<section id="screen-lang" class="screen active items-center justify-center" style="min-height:100vh;background:linear-gradient(160deg,#F8F3ED 0%,#FAF7F4 55%,#EDE5D8 100%);">
+  <div class="w-full max-w-sm mx-auto px-6 py-16 flex flex-col items-center text-center">
+
+    <img src="Brand_assets/selfx-logo.png" alt="SelfX" class="logo-blend" style="height:200px;width:auto;object-fit:contain;display:block;margin-bottom:32px;" />
+
+    <div class="text-orange text-xs font-medium tracking-widest uppercase mb-4">Welcome · Bienvenue · خوش آمدید · أهلاً</div>
+    <h1 class="display text-3xl font-medium text-ink mb-2" style="letter-spacing:-0.02em;" id="lang-heading">Choose your language</h1>
+    <p class="text-sm text-ink-60 mb-10" id="lang-sub">Select your preferred language to continue</p>
+
+    <div class="grid grid-cols-2 gap-3 w-full">
+
+      <button onclick="selectLanguage('en')" class="lang-btn">
+        <span class="lang-flag">🇬🇧</span>
+        <span class="lang-name">English</span>
+      </button>
+
+      <button onclick="selectLanguage('fr')" class="lang-btn">
+        <span class="lang-flag">🇫🇷</span>
+        <span class="lang-name">Français</span>
+      </button>
+
+      <button onclick="selectLanguage('fa')" class="lang-btn">
+        <span class="lang-flag">🇮🇷</span>
+        <span class="lang-name">فارسی</span>
+        <span class="lang-native" style="font-size:0.65rem;color:#9A9890;">Persian</span>
+      </button>
+
+      <button onclick="selectLanguage('ar')" class="lang-btn">
+        <span class="lang-flag">🇸🇦</span>
+        <span class="lang-name">العربية</span>
+        <span class="lang-native" style="font-size:0.65rem;color:#9A9890;">Arabic</span>
+      </button>
+
+    </div>
+
+    <p class="text-xs text-ink-40 mt-8">You can change this later</p>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════ SCREEN: LANDING ═══ -->
+<section id="screen-landing" class="screen flex-col">
+
+  <!-- Nav -->
+  <nav id="main-nav" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300" style="padding:20px 0;">
+    <div class="max-w-6xl mx-auto px-8 flex items-center justify-between">
+      <img src="Brand_assets/selfx-logo.png" alt="SelfX" class="logo-blend" style="height:72px;width:auto;object-fit:contain;display:block;" />
+      <div class="hidden md:flex items-center gap-10">
+        <span class="nav-link" onclick="document.getElementById('how-section').scrollIntoView({behavior:'smooth'})" data-t="nav_how">How it works</span>
+        <span class="nav-link" onclick="navigate('survey')" data-t="nav_start">Start Analysis</span>
+      </div>
+      <button onclick="navigate('survey')" class="btn-primary" style="padding:10px 24px;font-size:0.8rem;" data-t="nav_get_started">Get Started</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="relative overflow-hidden grain" style="background:linear-gradient(160deg,#F8F3ED 0%,#FAF7F4 60%,#F0E8DC 100%); min-height:100vh; display:flex; align-items:center; padding-top:88px;">
+    <!-- Radial glows -->
+    <div class="absolute" style="width:700px;height:700px;top:-200px;right:-150px;background:radial-gradient(circle,rgba(247,108,29,0.1) 0%,transparent 70%);pointer-events:none;"></div>
+    <div class="absolute" style="width:500px;height:500px;bottom:-100px;left:-100px;background:radial-gradient(circle,rgba(247,108,29,0.07) 0%,transparent 70%);pointer-events:none;"></div>
+
+    <div class="relative z-10 max-w-6xl mx-auto px-8 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+        <!-- Copy -->
+        <div>
+          <div class="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6" style="background:rgba(247,108,29,0.1);border:1px solid rgba(247,108,29,0.25);">
+            <span class="w-1.5 h-1.5 rounded-full bg-orange animate-pulse"></span>
+            <span class="text-orange text-xs font-medium tracking-widest uppercase" data-t="hero_badge">AI-Powered Skin Analysis</span>
+          </div>
+
+          <h1 class="display font-medium leading-none mb-6" style="font-size:clamp(4rem,9vw,7rem);letter-spacing:-0.05em;color:#111008;">
+            Self-X
+          </h1>
+
+          <p class="text-ink-60 text-lg font-light leading-relaxed mb-10 max-w-md" style="line-height:1.75;" data-t="hero_sub">
+            Advanced AI maps your skin in seconds — then builds a personalized routine from real products, backed by science.
+          </p>
+
+          <div class="flex items-center gap-4 flex-wrap">
+            <button onclick="navigate('survey')" class="btn-primary flex items-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="5 3 19 12 5 21"/></svg>
+              <span data-t="hero_cta">Analyze My Skin — Free</span>
+            </button>
+            <button onclick="document.getElementById('how-section').scrollIntoView({behavior:'smooth'})" class="btn-secondary" data-t="hero_how">
+              See how it works
+            </button>
+          </div>
+
+          <!-- Stats -->
+          <div class="flex gap-10 mt-12 pt-10" style="border-top:1px solid #EDE5D8;">
+            <div>
+              <div class="display text-3xl font-semibold text-ink" style="line-height:1;" data-t="stat1_n">50K+</div>
+              <div class="text-xs text-ink-60 mt-1 tracking-wider uppercase" data-t="stat1_l">Skin Profiles</div>
+            </div>
+            <div>
+              <div class="display text-3xl font-semibold text-ink" style="line-height:1;" data-t="stat2_n">98%</div>
+              <div class="text-xs text-ink-60 mt-1 tracking-wider uppercase" data-t="stat2_l">Accuracy</div>
+            </div>
+            <div>
+              <div class="display text-3xl font-semibold text-ink" style="line-height:1;" data-t="stat3_n">4.9★</div>
+              <div class="text-xs text-ink-60 mt-1 tracking-wider uppercase" data-t="stat3_l">App Rating</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phone mockup -->
+        <div class="relative flex justify-center lg:justify-end">
+          <!-- Floating card left -->
+          <div class="absolute hidden lg:block" style="left:-20px;top:20%;z-index:10;animation:float 5s ease-in-out infinite;">
+            <div class="bg-white rounded-2xl p-4 shadow-float" style="min-width:160px;">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-2" style="background:#FEF0E7;">🧬</div>
+              <div class="text-xs font-semibold text-ink" data-t="card_dna">Skin DNA Score</div>
+              <div class="text-xs text-ink-60 mt-0.5" data-t="card_dna_sub">Your unique profile</div>
+              <div class="display text-2xl font-semibold text-orange mt-2" style="line-height:1;">87/100</div>
+            </div>
+          </div>
+
+          <!-- Phone -->
+          <div style="animation:float 6s ease-in-out infinite 0.5s;">
+            <div class="rounded-[40px] p-3" style="background:#111008;width:260px;box-shadow:0 40px 80px rgba(17,16,8,0.3);">
+              <div class="rounded-[30px] overflow-hidden" style="background:#F8F3ED;aspect-ratio:9/19;">
+                <!-- Screen header -->
+                <div class="bg-white px-4 py-3 flex items-center justify-between">
+                  <span class="text-xs font-semibold tracking-wider">SELFX SCAN</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F76C1D" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.22 4.22l1.41 1.41M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.41-1.41M18.36 5.64l1.42-1.42"/></svg>
+                </div>
+                <!-- Scan area -->
+                <div class="relative flex flex-col items-center justify-center py-6" style="background:linear-gradient(180deg,#1A1108,#2D2016);flex:1;">
+                  <div class="relative" style="width:110px;height:130px;">
+                    <div class="rounded-full w-full h-full" style="border-radius:55px 55px 50px 50px;background:linear-gradient(180deg,#C9A882,#A07854);box-shadow:0 0 0 2px rgba(247,108,29,0.5),0 0 30px rgba(247,108,29,0.2);"></div>
+                    <div class="absolute left-0 right-0" style="height:2px;background:linear-gradient(90deg,transparent,#F76C1D,transparent);animation:scanLine 2s ease-in-out infinite;"></div>
+                    <!-- Corners -->
+                    <div class="absolute top-2 left-2" style="width:14px;height:14px;border-top:2px solid #F76C1D;border-left:2px solid #F76C1D;"></div>
+                    <div class="absolute top-2 right-2" style="width:14px;height:14px;border-top:2px solid #F76C1D;border-right:2px solid #F76C1D;"></div>
+                    <div class="absolute bottom-2 left-2" style="width:14px;height:14px;border-bottom:2px solid #F76C1D;border-left:2px solid #F76C1D;"></div>
+                    <div class="absolute bottom-2 right-2" style="width:14px;height:14px;border-bottom:2px solid #F76C1D;border-right:2px solid #F76C1D;"></div>
+                  </div>
+                  <div class="text-xs mt-2" style="color:rgba(255,255,255,0.5);letter-spacing:0.1em;">ANALYZING…</div>
+                </div>
+                <!-- Results -->
+                <div class="bg-white p-3 flex flex-col gap-2">
+                  <div id="mini-bars" class="flex flex-col gap-1.5">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs w-16 font-medium" style="color:#6B6960;font-size:0.5rem;">Hydration</span>
+                      <div class="flex-1 rounded-full" style="height:4px;background:#EDE5D8;"><div style="width:82%;height:100%;border-radius:9999px;background:#F76C1D;"></div></div>
+                      <span style="font-size:0.5rem;font-weight:600;color:#111008;">82%</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs w-16 font-medium" style="color:#6B6960;font-size:0.5rem;">Oiliness</span>
+                      <div class="flex-1 rounded-full" style="height:4px;background:#EDE5D8;"><div style="width:34%;height:100%;border-radius:9999px;background:#F76C1D;"></div></div>
+                      <span style="font-size:0.5rem;font-weight:600;color:#111008;">34%</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs w-16 font-medium" style="color:#6B6960;font-size:0.5rem;">Sensitivity</span>
+                      <div class="flex-1 rounded-full" style="height:4px;background:#EDE5D8;"><div style="width:56%;height:100%;border-radius:9999px;background:#F76C1D;"></div></div>
+                      <span style="font-size:0.5rem;font-weight:600;color:#111008;">56%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating card right -->
+          <div class="absolute hidden lg:block" style="right:-30px;bottom:22%;z-index:10;animation:float 5s ease-in-out infinite 1s;">
+            <div class="bg-white rounded-2xl p-4 shadow-float" style="min-width:150px;">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-2" style="background:#FEF0E7;">💧</div>
+              <div class="text-xs font-semibold text-ink" data-t="card_routine">Today's Routine</div>
+              <div class="text-xs text-ink-60 mt-0.5" data-t="card_routine_sub">3 steps matched</div>
+              <div class="flex gap-1.5 mt-2">
+                <span class="text-xs font-semibold rounded-md px-2 py-1" style="background:#FEF0E7;color:#F76C1D;">AM</span>
+                <span class="text-xs font-semibold rounded-md px-2 py-1" style="background:#111008;color:white;">PM</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <div id="how-section" class="bg-white py-28">
+    <div class="max-w-5xl mx-auto px-8">
+      <div class="text-center mb-16">
+        <div class="text-orange text-xs font-medium tracking-widest uppercase mb-4" data-t="how_label">How It Works</div>
+        <h2 class="display text-4xl lg:text-5xl font-medium text-ink" style="letter-spacing:-0.03em;" data-t="how_h2">Your skin analysis in<br><em class="text-orange not-italic">three steps</em></h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="rounded-2xl p-10 relative overflow-hidden" style="background:#F8F3ED;">
+          <div class="text-7xl font-bold absolute -top-3 -right-1 opacity-5 display" style="color:#111008;">01</div>
+          <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl mb-7" style="background:rgba(247,108,29,0.1);">📸</div>
+          <h3 class="display text-xl font-medium text-ink mb-3" data-t="s1_t">Tell Us About Yourself</h3>
+          <p class="text-ink-60 text-sm leading-relaxed" data-t="s1_d">A quick 8-question survey about your skin type, concerns, and lifestyle. Takes under 90 seconds.</p>
+        </div>
+        <div class="rounded-2xl p-10 relative overflow-hidden" style="background:#111008;">
+          <div class="text-7xl font-bold absolute -top-3 -right-1 opacity-5 display text-white">02</div>
+          <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl mb-7" style="background:rgba(247,108,29,0.2);">🧠</div>
+          <h3 class="display text-xl font-medium text-white mb-3" data-t="s2_t">AI Analyzes Your Skin</h3>
+          <p class="text-sm leading-relaxed" style="color:rgba(255,255,255,0.55);" data-t="s2_d">Our scan maps your skin's surface across 4 key metrics — oiliness, dryness, pores, and sensitivity.</p>
+        </div>
+        <div class="rounded-2xl p-10 relative overflow-hidden" style="background:#F8F3ED;">
+          <div class="text-7xl font-bold absolute -top-3 -right-1 opacity-5 display" style="color:#111008;">03</div>
+          <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl mb-7" style="background:rgba(247,108,29,0.1);">✨</div>
+          <h3 class="display text-xl font-medium text-ink mb-3" data-t="s3_t">Get Your Routine</h3>
+          <p class="text-ink-60 text-sm leading-relaxed" data-t="s3_d">Receive a fully personalized AM/PM routine with curated products — filtered for your exact skin profile.</p>
+        </div>
+      </div>
+      <div class="text-center mt-12">
+        <button onclick="navigate('survey')" class="btn-primary" data-t="start_free">Start Your Free Analysis</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trust bar -->
+  <div class="py-6" style="background:#111008;">
+    <div class="max-w-5xl mx-auto px-8 flex items-center justify-center gap-12 flex-wrap">
+      <div class="flex items-center gap-2.5 text-xs tracking-widest uppercase" style="color:rgba(255,255,255,0.4);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span data-t="trust1">Dermatologist Reviewed</span>
+      </div>
+      <div class="flex items-center gap-2.5 text-xs tracking-widest uppercase" style="color:rgba(255,255,255,0.4);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+        <span data-t="trust2">FDA-Compliant Analysis</span>
+      </div>
+      <div class="flex items-center gap-2.5 text-xs tracking-widest uppercase" style="color:rgba(255,255,255,0.4);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span data-t="trust3">Results in 60 Seconds</span>
+      </div>
+      <div class="flex items-center gap-2.5 text-xs tracking-widest uppercase" style="color:rgba(255,255,255,0.4);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span data-t="trust4">50,000+ Happy Users</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="py-8 bg-mist">
+    <div class="max-w-5xl mx-auto px-8 flex items-center justify-between flex-wrap gap-4">
+      <img src="Brand_assets/selfx-logo.png" alt="SelfX" style="height:48px;width:auto;object-fit:contain;display:block;opacity:0.45;" />
+      <div class="text-xs text-ink-40 tracking-wider" data-t="footer_copy">© 2026 SelfX · Know Your Skin. Love Yourself.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════ SCREEN: SURVEY ════ -->
+<section id="screen-survey" class="screen bg-white" style="min-height:100vh;">
+
+  <!-- Sticky progress header -->
+  <div class="sticky top-0 z-40 bg-white border-b" style="border-color:#EDE5D8;">
+    <div class="max-w-xl mx-auto px-6 py-4 flex items-center gap-4">
+      <button onclick="surveyBack()" class="w-9 h-9 rounded-full flex items-center justify-center transition-colors hover:bg-sand" style="border:1.5px solid #EDE5D8;" id="survey-back-btn" aria-label="Back">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B6960" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="flex-1">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-medium text-ink-60" id="survey-step-label">Step 1 of 8</span>
+          <span class="text-xs text-ink-40" id="survey-pct">0%</span>
+        </div>
+        <div class="rounded-full overflow-hidden" style="height:4px;background:#EDE5D8;">
+          <div class="progress-fill" id="survey-progress" style="width:0%;"></div>
+        </div>
+      </div>
+      <img src="Brand_assets/selfx-logo.png" alt="SelfX" class="logo-blend" style="height:56px;width:auto;object-fit:contain;display:block;" />
+    </div>
+  </div>
+
+  <!-- Question container -->
+  <div class="flex-1 flex items-start justify-center px-6 py-16 pt-20">
+    <div class="w-full max-w-lg" id="survey-question-wrap">
+      <!-- Questions injected by JS -->
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════ SCREEN: SCAN ═════ -->
+<section id="screen-scan" class="screen bg-white items-center justify-center" style="min-height:100vh;">
+  <div class="w-full max-w-md mx-auto px-6 py-16 flex flex-col items-center text-center">
+
+    <div class="text-orange text-xs font-medium tracking-widest uppercase mb-3" data-t="ai_face">AI Face Analysis</div>
+    <h2 class="display text-4xl font-medium text-ink mb-3" style="letter-spacing:-0.02em;" id="scan-title" data-t="scan_title">Ready to scan</h2>
+    <p class="text-ink-60 text-sm leading-relaxed mb-10 max-w-sm" id="scan-subtitle" data-t="scan_sub">Position your face in the frame. Keep natural light on your face for best results.</p>
+
+    <!-- Scan frame -->
+    <div class="relative mb-10" id="scan-frame-wrap">
+      <div class="rounded-[40px] overflow-hidden relative" style="width:240px;height:300px;background:#1A1108;">
+        <!-- Face oval -->
+        <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style="width:160px;height:200px;border:2px solid rgba(247,108,29,0.5);border-radius:80px 80px 70px 70px;z-index:2;"></div>
+
+        <!-- Scan line (hidden until scanning) -->
+        <div id="scan-line" class="absolute left-4 right-4 hidden" style="height:2px;background:linear-gradient(90deg,transparent,#F76C1D,transparent);z-index:3;animation:scanLine 2s linear infinite;top:15%;"></div>
+
+        <!-- Dot grid (scanning state) -->
+        <div id="scan-dots" class="absolute inset-0 hidden" style="z-index:2;">
+          <div class="grid gap-6 p-10 h-full" style="grid-template-columns:repeat(5,1fr);align-content:center;">
+            <!-- 25 dots with staggered animation -->
+            <script>
+              // Rendered inline for simplicity
+            </script>
+          </div>
+        </div>
+
+        <!-- Face placeholder -->
+        <div id="scan-face" class="absolute inset-0 flex items-center justify-center">
+          <div style="width:160px;height:200px;border-radius:80px 80px 70px 70px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));"></div>
+        </div>
+
+        <!-- Upload input (hidden) -->
+        <input type="file" id="photo-input" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+
+        <!-- Corners -->
+        <div class="absolute top-3 left-3" style="width:20px;height:20px;border-top:2px solid #F76C1D;border-left:2px solid #F76C1D;z-index:4;"></div>
+        <div class="absolute top-3 right-3" style="width:20px;height:20px;border-top:2px solid #F76C1D;border-right:2px solid #F76C1D;z-index:4;"></div>
+        <div class="absolute bottom-3 left-3" style="width:20px;height:20px;border-bottom:2px solid #F76C1D;border-left:2px solid #F76C1D;z-index:4;"></div>
+        <div class="absolute bottom-3 right-3" style="width:20px;height:20px;border-bottom:2px solid #F76C1D;border-right:2px solid #F76C1D;z-index:4;"></div>
+      </div>
+    </div>
+
+    <!-- Scan progress steps -->
+    <div id="scan-steps" class="w-full max-w-xs mb-8 hidden">
+      <div class="flex flex-col gap-3" id="scan-step-list">
+        <div class="scan-step-item flex items-center gap-3 opacity-40 transition-opacity duration-500" data-step="0">
+          <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0" style="border-color:#EDE5D8;"></div>
+          <span class="text-sm text-ink-60" data-t="scan_s1">Detecting skin surface</span>
+        </div>
+        <div class="scan-step-item flex items-center gap-3 opacity-40 transition-opacity duration-500" data-step="1">
+          <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0" style="border-color:#EDE5D8;"></div>
+          <span class="text-sm text-ink-60" data-t="scan_s2">Mapping texture & tone</span>
+        </div>
+        <div class="scan-step-item flex items-center gap-3 opacity-40 transition-opacity duration-500" data-step="2">
+          <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0" style="border-color:#EDE5D8;"></div>
+          <span class="text-sm text-ink-60" data-t="scan_s3">Analyzing pores & oiliness</span>
+        </div>
+        <div class="scan-step-item flex items-center gap-3 opacity-40 transition-opacity duration-500" data-step="3">
+          <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0" style="border-color:#EDE5D8;"></div>
+          <span class="text-sm text-ink-60" data-t="scan_s4">Generating your skin profile</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA buttons -->
+    <div id="scan-cta" class="flex flex-col gap-3 w-full max-w-xs">
+      <button id="btn-use-camera" onclick="tryCamera()" class="btn-primary flex items-center justify-center gap-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span data-t="use_camera">Use Camera</span>
+      </button>
+      <button onclick="document.getElementById('photo-input').click()" class="btn-secondary flex items-center justify-center gap-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span data-t="upload_photo">Upload a Photo</span>
+      </button>
+      <button onclick="startScan()" class="btn-secondary" style="padding:11px 20px;font-size:0.82rem;color:#9A9890;border-color:#EDE5D8;">
+        <span data-t="skip_scan">Skip — Use Survey Data Only</span>
+      </button>
+      <p id="camera-denied-msg" class="hidden text-xs text-center px-4 py-2 rounded-xl" style="color:#D9571A;background:#FEF0E7;" data-t="camera_denied">Camera access denied. Please upload a photo instead.</p>
+    </div>
+
+    <!-- Live camera preview (shown when camera is active) -->
+    <video id="camera-preview" class="hidden rounded-[28px] object-cover" style="width:240px;height:300px;" autoplay playsinline></video>
+    <canvas id="camera-canvas" class="hidden"></canvas>
+
+    <!-- Capture / cancel (shown while camera is live) -->
+    <div id="camera-capture-wrap" class="hidden flex-col gap-3 w-full max-w-xs items-center">
+      <button onclick="capturePhoto()" class="btn-primary w-full flex items-center justify-center gap-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.41 1.41M18.36 18.36l1.42 1.42M2 12h2M20 12h2"/></svg>
+        <span data-t="capture_photo">Capture Photo</span>
+      </button>
+      <button onclick="cancelCamera()" class="btn-secondary" style="padding:11px 20px;font-size:0.82rem;" data-t="cancel_btn">Cancel</button>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════ SCREEN: RESULTS ════ -->
+<section id="screen-results" class="screen flex-col" style="background:#FAF7F4;min-height:100vh;">
+
+  <!-- Header -->
+  <div class="bg-white border-b px-8 py-5 flex items-center justify-between sticky top-0 z-40" style="border-color:#EDE5D8;">
+    <img src="Brand_assets/selfx-logo.png" alt="SelfX" class="logo-blend" style="height:56px;width:auto;object-fit:contain;display:block;" />
+    <span class="text-xs text-ink-40 tracking-widest uppercase font-medium" data-t="results_header">Your Skin Report</span>
+    <button onclick="navigate('products')" class="btn-primary" style="padding:10px 20px;font-size:0.78rem;" data-t="view_products">View Products</button>
+  </div>
+
+  <div class="max-w-3xl mx-auto px-6 py-12 w-full">
+
+    <!-- Overall score -->
+    <div class="bg-white rounded-3xl p-8 mb-6 shadow-card flex flex-col md:flex-row items-center gap-8">
+      <div class="relative flex-shrink-0">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle class="ring-track" cx="80" cy="80" r="64" fill="none" stroke-width="12" />
+          <circle class="ring-fill" cx="80" cy="80" r="64" fill="none" stroke-width="12"
+            stroke-dasharray="402"
+            stroke-dashoffset="402"
+            id="score-ring"
+            transform="rotate(-90 80 80)" />
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <span class="display text-4xl font-semibold text-ink" id="score-number" style="letter-spacing:-0.03em;">—</span>
+          <span class="text-xs text-ink-40 tracking-wider uppercase mt-1">Overall</span>
+        </div>
+      </div>
+      <div class="flex-1 text-center md:text-left">
+        <div class="flex items-center gap-2 justify-center md:justify-start mb-3">
+          <div class="text-orange text-xs font-medium tracking-widest uppercase" data-t="analysis_complete">Skin Analysis Complete</div>
+          <span class="text-xs font-medium px-2.5 py-0.5 rounded-full" style="background:rgba(247,108,29,0.1);color:#F76C1D;" id="skin-type-badge"></span>
+        </div>
+        <h2 class="display text-3xl font-medium text-ink mb-3" style="letter-spacing:-0.02em;" id="results-headline">Your Skin Profile</h2>
+        <p class="text-ink-60 text-sm leading-relaxed" id="results-summary">Loading your results…</p>
+      </div>
+    </div>
+
+    <!-- 4 Metrics -->
+    <div class="grid grid-cols-2 gap-4 mb-6" id="metrics-grid">
+      <!-- Injected by JS -->
+    </div>
+
+    <!-- Concerns tags -->
+    <div class="bg-white rounded-2xl p-6 shadow-card mb-8">
+      <div class="text-xs font-medium tracking-widest uppercase text-ink-40 mb-4" data-t="identified_concerns">Identified Concerns</div>
+      <div class="flex flex-wrap gap-2" id="concerns-tags">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
+    <div class="text-center">
+      <button onclick="navigate('products')" class="btn-primary" data-t="results_cta">
+        See My Personalized Products →
+      </button>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════ SCREEN: PRODUCTS ═══ -->
+<section id="screen-products" class="screen flex-col" style="background:#FAF7F4;min-height:100vh;">
+
+  <div class="bg-white border-b px-8 py-5 flex items-center justify-between sticky top-0 z-40" style="border-color:#EDE5D8;">
+    <img src="Brand_assets/selfx-logo.png" alt="SelfX" class="logo-blend" style="height:56px;width:auto;object-fit:contain;display:block;" />
+    <span class="text-xs text-ink-40 tracking-widest uppercase font-medium" data-t="products_header">Recommended For You</span>
+    <button onclick="navigate('routine')" class="btn-primary" style="padding:10px 20px;font-size:0.78rem;" data-t="build_routine">Build Routine</button>
+  </div>
+
+  <div class="max-w-5xl mx-auto px-6 py-12 w-full">
+    <div class="mb-10">
+      <div class="text-orange text-xs font-medium tracking-widest uppercase mb-3" data-t="products_match">Your Match</div>
+      <h2 class="display text-4xl font-medium text-ink mb-3" style="letter-spacing:-0.03em;" data-t="products_h2">Products matched<br><em class="text-orange not-italic">to your skin</em></h2>
+      <p class="text-ink-60 text-sm leading-relaxed max-w-md" data-t="products_sub">Every recommendation below was filtered through your Skin DNA — not bestseller lists.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="products-grid">
+      <!-- Injected by JS -->
+    </div>
+
+    <div class="mt-10 text-center">
+      <button onclick="navigate('routine')" class="btn-primary" data-t="products_cta">Build My AM/PM Routine →</button>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════ SCREEN: ROUTINE ═══ -->
+<section id="screen-routine" class="screen flex-col" style="background:#FAF7F4;min-height:100vh;">
+
+  <div class="bg-white border-b px-8 py-5 flex items-center justify-between sticky top-0 z-40" style="border-color:#EDE5D8;">
+    <img src="Brand_assets/selfx-logo.png" alt="SelfX" class="logo-blend" style="height:56px;width:auto;object-fit:contain;display:block;" />
+    <span class="text-xs text-ink-40 tracking-widest uppercase font-medium" data-t="routine_header">Your Routine</span>
+    <button onclick="navigate('landing')" class="btn-secondary" style="padding:10px 20px;font-size:0.78rem;" data-t="start_over">Start Over</button>
+  </div>
+
+  <div class="max-w-3xl mx-auto px-6 py-12 w-full">
+    <div class="mb-10">
+      <div class="text-orange text-xs font-medium tracking-widest uppercase mb-3" data-t="personalized">Personalized</div>
+      <h2 class="display text-4xl font-medium text-ink mb-3" style="letter-spacing:-0.03em;" data-t="routine_h2">Your daily<br><em class="text-orange not-italic">skin routine</em></h2>
+      <p class="text-ink-60 text-sm leading-relaxed max-w-md" data-t="routine_sub">Follow these steps every day. Consistency is the most important ingredient.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+      <!-- AM -->
+      <div class="bg-white rounded-3xl p-7 shadow-card">
+        <div class="flex items-center gap-3 mb-7">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl" style="background:#FEF0E7;">☀️</div>
+          <div>
+            <div class="font-semibold text-ink text-sm" data-t="am_title">Morning Routine</div>
+            <div class="text-xs text-ink-60" data-t="am_sub">AM · After waking up</div>
+          </div>
+        </div>
+        <div class="flex flex-col gap-5" id="routine-am">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+      <!-- PM -->
+      <div class="bg-white rounded-3xl p-7 shadow-card">
+        <div class="flex items-center gap-3 mb-7">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl" style="background:rgba(17,16,8,0.06);">🌙</div>
+          <div>
+            <div class="font-semibold text-ink text-sm" data-t="pm_title">Night Routine</div>
+            <div class="text-xs text-ink-60" data-t="pm_sub">PM · Before sleep</div>
+          </div>
+        </div>
+        <div class="flex flex-col gap-5" id="routine-pm">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="rounded-3xl p-7 mb-8" style="background:#111008;">
+      <div class="text-xs font-medium tracking-widest uppercase text-orange mb-5" data-t="pro_tips">Pro Tips</div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="routine-tips">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
+    <!-- Email capture -->
+    <div class="rounded-3xl p-8 shadow-card" style="background:white;">
+      <div class="text-center mb-6">
+        <div class="text-orange text-xs font-medium tracking-widest uppercase mb-3" data-t="save_results">Save Your Results</div>
+        <h3 class="display text-2xl font-medium text-ink mb-2" style="letter-spacing:-0.02em;" data-t="email_h3">Send my routine to my inbox</h3>
+        <p class="text-sm text-ink-60 leading-relaxed max-w-sm mx-auto" data-t="email_sub">Get your personalized AM/PM routine and skin profile delivered to your email — free, no spam.</p>
+      </div>
+      <div id="email-form-wrap">
+        <div class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto mb-3">
+          <input type="email" id="email-input" class="email-input" placeholder="your@email.com" autocomplete="email" data-tp="email_placeholder" />
+          <button onclick="submitEmail()" class="btn-primary whitespace-nowrap" data-t="email_cta">Send My Results</button>
+        </div>
+        <p class="text-center text-xs text-ink-40" data-t="email_no_spam">No spam · Unsubscribe any time</p>
+      </div>
+      <div id="email-success" class="hidden text-center py-4">
+        <div class="text-4xl mb-4">✅</div>
+        <div class="font-semibold text-ink text-lg mb-2" data-t="email_sent_t">Results sent!</div>
+        <div class="text-sm text-ink-60 mb-6" data-t="email_sent_d">Check your inbox for your personalized skin routine.</div>
+        <button onclick="navigate('landing')" class="btn-secondary" data-t="back_home">Back to Home</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════ JS ════════ -->
+<script>
+// ─── STATE ───────────────────────────────────────────────────────
+window.state = {
+  step: 0,
+  survey: { gender:null, age:null, skinType:null, concerns:[], sensitivity:null, oiliness:null, dryness:null, routine:null },
+  scores: { overall:0, oiliness:0, dryness:0, pores:0, sensitivity:0 },
+  recommendations: []
+};
+
+// ─── TRANSLATIONS ─────────────────────────────────────────────────
+let currentLang = 'en';
+
+const translations = {
+  en: {
+    dir:'ltr',
+    // nav
+    nav_how:'How it works', nav_start:'Start Analysis', nav_get_started:'Get Started',
+    // hero
+    hero_badge:'AI-Powered Skin Analysis',
+    hero_h1_a:'Know your', hero_h1_b:'skin.', hero_h1_c:'Love yourself.',
+    hero_sub:'Advanced AI maps your skin in seconds — then builds a personalized routine from real products, backed by science.',
+    hero_cta:'Analyze My Skin — Free', hero_how:'See how it works',
+    stat1_n:'50K+', stat1_l:'Skin Profiles', stat2_n:'98%', stat2_l:'Accuracy', stat3_n:'4.9★', stat3_l:'App Rating',
+    card_dna:'Skin DNA Score', card_dna_sub:'Your unique profile', card_routine:"Today's Routine", card_routine_sub:'3 steps matched',
+    footer_copy:'© 2026 SelfX · Know Your Skin. Love Yourself.',
+    // how it works
+    how_label:'How It Works', how_h2:'Your skin analysis in <em class="text-orange not-italic">three steps</em>',
+    s1_t:'Tell Us About Yourself', s1_d:'A quick 8-question survey about your skin type, concerns, and lifestyle. Takes under 90 seconds.',
+    s2_t:'AI Analyzes Your Skin', s2_d:"Our scan maps your skin's surface across 4 key metrics — oiliness, dryness, pores, and sensitivity.",
+    s3_t:'Get Your Routine', s3_d:'Receive a fully personalized AM/PM routine with curated products — filtered for your exact skin profile.',
+    start_free:'Start Your Free Analysis',
+    // trust
+    trust1:'Dermatologist Reviewed', trust2:'FDA-Compliant Analysis', trust3:'Results in 60 Seconds', trust4:'50,000+ Happy Users',
+    // headers
+    results_header:'Your Skin Report', products_header:'Recommended For You', routine_header:'Your Routine',
+    view_products:'View Products', build_routine:'Build Routine', start_over:'Start Over',
+    // results
+    analysis_complete:'Skin Analysis Complete',
+    results_cta:'See My Personalized Products →',
+    identified_concerns:'Identified Concerns',
+    // products
+    products_match:'Your Match',
+    products_h2:'Products matched <em class="text-orange not-italic">to your skin</em>',
+    products_sub:'Every recommendation below was filtered through your Skin DNA — not bestseller lists.',
+    products_cta:'Build My AM/PM Routine →',
+    why_title:'Why this works for you',
+    add_to_routine:'Add to Routine',
+    // routine
+    personalized:'Personalized',
+    routine_h2:'Your daily <em class="text-orange not-italic">skin routine</em>',
+    routine_sub:'Follow these steps every day. Consistency is the most important ingredient.',
+    am_title:'Morning Routine', am_sub:'AM · After waking up',
+    pm_title:'Night Routine', pm_sub:'PM · Before sleep',
+    pro_tips:'Pro Tips',
+    tip1_t:'Be consistent', tip1_d:"Skincare works through daily repetition. Missing a day occasionally is fine — missing weeks is not.",
+    tip2_t:'SPF every morning', tip2_d:'UV damage is responsible for 80% of visible aging. SPF is the single most impactful anti-aging product.',
+    tip3_t:'Hydrate from inside', tip3_d:"8 glasses of water a day directly impacts your skin's plumpness and barrier function.",
+    save_results:'Save Your Results',
+    email_h3:'Send my routine to my inbox',
+    email_sub:'Get your personalized AM/PM routine and skin profile delivered to your email — free, no spam.',
+    email_placeholder:'your@email.com', email_cta:'Send My Results',
+    email_no_spam:'No spam · Unsubscribe any time',
+    email_sent_t:'Results sent!', email_sent_d:'Check your inbox for your personalized skin routine.',
+    back_home:'Back to Home',
+    // scan
+    ai_face:'AI Face Analysis', scan_title:'Ready to scan',
+    scan_sub:'Position your face in the frame. Keep natural light on your face for best results.',
+    scan_analyzing:'Analyzing…', scan_ai_sub:'Our AI is mapping your skin profile. This takes a few seconds.',
+    scan_s1:'Detecting skin surface', scan_s2:'Mapping texture & tone', scan_s3:'Analyzing pores & oiliness', scan_s4:'Generating your skin profile',
+    use_camera:'Use Camera', upload_photo:'Upload a Photo', skip_scan:'Skip — Use Survey Data Only',
+    camera_denied:'Camera access denied. Please upload a photo instead.',
+    capture_photo:'Capture Photo', cancel_btn:'Cancel',
+    // survey
+    survey_step:'Step', step_of:'of',
+    // results — grades
+    grade_excellent:'Excellent', grade_good:'Good', grade_fair:'Fair', grade_needs:'Needs Attention',
+    skin_health:' Skin Health',
+    // skin type labels
+    type_dry:'Dry Skin', type_oily:'Oily Skin', type_combination:'Combination Skin', type_sensitive:'Sensitive Skin', type_normal:'Normal Skin',
+    // skin summaries
+    summary_oily:"Your skin tends to overproduce oil, leading to a shiny appearance and possible breakouts. Balanced, non-comedogenic hydration is key.",
+    summary_dry:"Your skin barrier needs extra support. Focus on rich emollients and occlusives to lock in moisture throughout the day.",
+    summary_combination:"Your T-zone is more oil-prone while your cheeks stay balanced. A targeted, zone-aware routine works best for you.",
+    summary_sensitive:"Your skin reacts easily and needs gentle, fragrance-free formulas that strengthen the barrier without causing irritation.",
+    summary_normal:"Your skin is naturally well-balanced. Maintain it with lightweight hydration, antioxidants, and daily sun protection.",
+    // metric labels & descriptions
+    metric_oiliness:'Oiliness', metric_dryness:'Dryness', metric_pores:'Pore Size', metric_sensitivity:'Sensitivity',
+    metric_high_oil:'Higher than ideal', metric_low_oil:'Well controlled', metric_moderate:'Moderate',
+    metric_needs_hyd:'Needs hydration', metric_well_hyd:'Well hydrated',
+    metric_enlarged:'Visibly enlarged', metric_minimal:'Minimal',
+    metric_reactive:'Reactive', metric_resilient:'Resilient',
+    // concern tags
+    tag_acne:'Acne', tag_wrinkles:'Wrinkles', tag_darkspots:'Dark Spots', tag_dullness:'Dullness', tag_pores:'Large Pores', tag_redness:'Redness', tag_dehydration:'Dehydration',
+    no_concerns:'No major concerns identified ✓',
+  },
+  fr: {
+    dir:'ltr',
+    nav_how:'Comment ça marche', nav_start:"Commencer l'analyse", nav_get_started:'Commencer',
+    hero_badge:'Analyse de peau par IA',
+    hero_h1_a:'Connaissez', hero_h1_b:'votre peau.', hero_h1_c:'Aimez-vous.',
+    hero_sub:"L'IA avancée cartographie votre peau en quelques secondes, puis construit une routine personnalisée avec de vrais produits, fondée sur la science.",
+    hero_cta:'Analyser ma peau — Gratuit', hero_how:'Voir comment ça marche',
+    stat1_n:'50K+', stat1_l:'Profils de peau', stat2_n:'98%', stat2_l:'Précision', stat3_n:'4.9★', stat3_l:"Note de l'app",
+    card_dna:'Score ADN Cutané', card_dna_sub:'Votre profil unique', card_routine:"Routine du jour", card_routine_sub:'3 étapes adaptées',
+    footer_copy:'© 2026 SelfX · Connaissez votre peau. Aimez-vous.',
+    how_label:'Comment ça marche', how_h2:'Votre analyse en <em class="text-orange not-italic">trois étapes</em>',
+    s1_t:'Parlez-nous de vous', s1_d:'Un rapide questionnaire de 8 questions sur votre type de peau, vos préoccupations et votre mode de vie. Moins de 90 secondes.',
+    s2_t:"L'IA analyse votre peau", s2_d:'Notre scan cartographie votre peau sur 4 métriques clés — sébum, sécheresse, pores et sensibilité.',
+    s3_t:'Obtenez votre routine', s3_d:'Recevez une routine AM/PM entièrement personnalisée avec des produits sélectionnés pour votre profil exact.',
+    start_free:"Commencer l'analyse gratuite",
+    trust1:'Validé par des dermatologues', trust2:'Analyse conforme FDA', trust3:'Résultats en 60 secondes', trust4:'50 000+ utilisateurs satisfaits',
+    results_header:'Votre bilan cutané', products_header:'Recommandé pour vous', routine_header:'Votre routine',
+    view_products:'Voir les produits', build_routine:'Créer la routine', start_over:'Recommencer',
+    analysis_complete:'Analyse complète', results_cta:'Voir mes produits personnalisés →', identified_concerns:'Préoccupations identifiées',
+    products_match:'Votre match',
+    products_h2:'Produits adaptés <em class="text-orange not-italic">à votre peau</em>',
+    products_sub:'Chaque recommandation a été filtrée selon votre profil unique — pas les meilleures ventes.',
+    products_cta:'Créer ma routine AM/PM →',
+    why_title:'Pourquoi ce produit vous convient', add_to_routine:'Ajouter à la routine',
+    personalized:'Personnalisé',
+    routine_h2:'Votre routine <em class="text-orange not-italic">quotidienne</em>',
+    routine_sub:'Suivez ces étapes chaque jour. La constance est l\'ingrédient le plus important.',
+    am_title:'Routine du matin', am_sub:'AM · Au réveil', pm_title:'Routine du soir', pm_sub:'PM · Avant de dormir',
+    pro_tips:'Conseils Pro',
+    tip1_t:'Soyez constant', tip1_d:"Les soins fonctionnent par répétition quotidienne. Rater un jour est acceptable — rater des semaines, non.",
+    tip2_t:'SPF chaque matin', tip2_d:"Les dommages UV causent 80% du vieillissement visible. Le SPF est le produit anti-âge le plus efficace.",
+    tip3_t:'Hydratez-vous', tip3_d:"8 verres d'eau par jour impactent directement la fermeté et la barrière cutanée.",
+    save_results:'Sauvegarder les résultats', email_h3:'Envoyer ma routine par email',
+    email_sub:'Recevez votre routine AM/PM et votre profil cutané par email — gratuit, sans spam.',
+    email_placeholder:'votre@email.com', email_cta:'Envoyer mes résultats', email_no_spam:'Pas de spam · Désinscription à tout moment',
+    email_sent_t:'Résultats envoyés!', email_sent_d:'Consultez votre boîte mail pour votre routine personnalisée.', back_home:"Retour à l'accueil",
+    ai_face:'Analyse IA du visage', scan_title:'Prêt pour le scan',
+    scan_sub:'Positionnez votre visage dans le cadre. Gardez une lumière naturelle pour de meilleurs résultats.',
+    scan_analyzing:'Analyse en cours…', scan_ai_sub:'Notre IA cartographie votre profil cutané. Cela prend quelques secondes.',
+    scan_s1:'Détection de la surface cutanée', scan_s2:'Cartographie texture & teint', scan_s3:'Analyse des pores et du sébum', scan_s4:'Génération de votre profil',
+    use_camera:'Utiliser la caméra', upload_photo:'Télécharger une photo', skip_scan:'Ignorer — utiliser les données du questionnaire',
+    camera_denied:'Accès caméra refusé. Veuillez télécharger une photo.',
+    capture_photo:'Prendre une photo', cancel_btn:'Annuler',
+    survey_step:'Étape', step_of:'sur',
+    grade_excellent:'Excellent', grade_good:'Bien', grade_fair:'Correct', grade_needs:'À améliorer',
+    skin_health:' santé cutanée',
+    type_dry:'Peau sèche', type_oily:'Peau grasse', type_combination:'Peau mixte', type_sensitive:'Peau sensible', type_normal:'Peau normale',
+    summary_oily:"Votre peau tend à surproduire du sébum, ce qui entraîne un aspect brillant et des éruptions. Une hydratation légère et non comédogène est essentielle.",
+    summary_dry:"Votre barrière cutanée a besoin de soutien supplémentaire. Misez sur des émollients riches pour retenir l'humidité tout au long de la journée.",
+    summary_combination:"Votre zone T est plus grasse tandis que vos joues restent équilibrées. Une routine ciblée par zone est idéale pour vous.",
+    summary_sensitive:"Votre peau réagit facilement et nécessite des formules douces sans parfum qui renforcent la barrière sans irritation.",
+    summary_normal:"Votre peau est naturellement bien équilibrée. Maintenez-la avec une hydratation légère, des antioxydants et une protection solaire quotidienne.",
+    metric_oiliness:'Sébum', metric_dryness:'Sécheresse', metric_pores:'Taille des pores', metric_sensitivity:'Sensibilité',
+    metric_high_oil:'Plus élevé qu\'idéal', metric_low_oil:'Bien contrôlé', metric_moderate:'Modéré',
+    metric_needs_hyd:'Besoin d\'hydratation', metric_well_hyd:'Bien hydraté',
+    metric_enlarged:'Visiblement dilaté', metric_minimal:'Minimal',
+    metric_reactive:'Réactif', metric_resilient:'Résistant',
+    tag_acne:'Acné', tag_wrinkles:'Rides', tag_darkspots:'Taches sombres', tag_dullness:'Teint terne', tag_pores:'Pores dilatés', tag_redness:'Rougeurs', tag_dehydration:'Déshydratation',
+    no_concerns:'Aucune préoccupation majeure identifiée ✓',
+  },
+  fa: {
+    dir:'rtl',
+    nav_how:'نحوه کارکرد', nav_start:'شروع تحلیل', nav_get_started:'شروع',
+    hero_badge:'تحلیل پوست با هوش مصنوعی',
+    hero_h1_a:'پوست خود را', hero_h1_b:'بشناسید.', hero_h1_c:'خودتان را دوست بدارید.',
+    hero_sub:'هوش مصنوعی پیشرفته پوست شما را در چند ثانیه نقشه‌برداری می‌کند و یک روتین شخصی‌سازی‌شده از محصولات واقعی، بر اساس علم، می‌سازد.',
+    hero_cta:'تحلیل پوست من — رایگان', hero_how:'ببینید چگونه کار می‌کند',
+    stat1_n:'+۵۰هزار', stat1_l:'پروفایل پوستی', stat2_n:'۹۸٪', stat2_l:'دقت', stat3_n:'۴.۹★', stat3_l:'امتیاز اپ',
+    card_dna:'امتیاز DNA پوست', card_dna_sub:'پروفایل منحصربه‌فرد شما', card_routine:'روتین امروز', card_routine_sub:'۳ مرحله تطابق‌یافته',
+    footer_copy:'© ۲۰۲۶ SelfX · پوست خود را بشناسید. خودتان را دوست بدارید.',
+    how_label:'نحوه کار', how_h2:'تحلیل پوست شما در <em class="text-orange not-italic">سه مرحله</em>',
+    s1_t:'از خود بگویید', s1_d:'یک پرسشنامه سریع ۸ سوالی درباره نوع پوست، نگرانی‌ها و سبک زندگی شما. کمتر از ۹۰ ثانیه.',
+    s2_t:'هوش مصنوعی پوست شما را تحلیل می‌کند', s2_d:'اسکن ما پوست شما را در ۴ معیار کلیدی بررسی می‌کند: چربی، خشکی، منافذ و حساسیت.',
+    s3_t:'روتین خود را دریافت کنید', s3_d:'یک روتین کاملاً شخصی‌سازی‌شده صبح/شب با محصولات انتخاب‌شده برای پروفایل پوستی شما دریافت کنید.',
+    start_free:'شروع تحلیل رایگان',
+    trust1:'تأیید شده توسط متخصص پوست', trust2:'تحلیل مطابق استانداردهای FDA', trust3:'نتایج در ۶۰ ثانیه', trust4:'+۵۰,۰۰۰ کاربر راضی',
+    results_header:'گزارش پوستی شما', products_header:'توصیه‌شده برای شما', routine_header:'روتین شما',
+    view_products:'مشاهده محصولات', build_routine:'ساخت روتین', start_over:'شروع مجدد',
+    analysis_complete:'تحلیل پوست کامل شد', results_cta:'مشاهده محصولات شخصی‌سازی‌شده ←', identified_concerns:'مشکلات شناسایی‌شده',
+    products_match:'تطابق شما',
+    products_h2:'محصولات متناسب با <em class="text-orange not-italic">پوست شما</em>',
+    products_sub:'هر توصیه‌ای از طریق DNA پوستی شما فیلتر شده — نه لیست پرفروش‌ها.',
+    products_cta:'← ساخت روتین صبح/شب',
+    why_title:'چرا این محصول برای شما مناسب است', add_to_routine:'افزودن به روتین',
+    personalized:'شخصی‌سازی‌شده',
+    routine_h2:'روتین روزانه <em class="text-orange not-italic">پوستی شما</em>',
+    routine_sub:'هر روز این مراحل را دنبال کنید. ثبات مهم‌ترین جزء است.',
+    am_title:'روتین صبح', am_sub:'AM · بعد از بیداری', pm_title:'روتین شب', pm_sub:'PM · قبل از خواب',
+    pro_tips:'نکات حرفه‌ای',
+    tip1_t:'ثابت قدم باشید', tip1_d:'مراقبت از پوست از طریق تکرار روزانه کار می‌کند. یک روز جا انداختن مشکلی ندارد — هفته‌ها نه.',
+    tip2_t:'هر صبح SPF', tip2_d:'آسیب UV مسئول ۸۰٪ پیری قابل مشاهده است. SPF مؤثرترین محصول ضد پیری است.',
+    tip3_t:'از درون آبرسانی کنید', tip3_d:'۸ لیوان آب در روز مستقیماً بر پرتری و عملکرد سد پوستی شما تأثیر می‌گذارد.',
+    save_results:'ذخیره نتایج', email_h3:'روتین خود را به ایمیلم بفرست',
+    email_sub:'روتین AM/PM و پروفایل پوستی شخصی‌سازی‌شده خود را به ایمیل دریافت کنید — رایگان، بدون اسپم.',
+    email_placeholder:'ایمیل شما', email_cta:'ارسال نتایج من', email_no_spam:'بدون اسپم · لغو اشتراک در هر زمان',
+    email_sent_t:'نتایج ارسال شد!', email_sent_d:'صندوق ورودی خود را برای روتین شخصی‌سازی‌شده بررسی کنید.', back_home:'بازگشت به صفحه اصلی',
+    ai_face:'تحلیل چهره با هوش مصنوعی', scan_title:'آماده اسکن',
+    scan_sub:'صورت خود را در کادر قرار دهید. نور طبیعی روی صورت برای بهترین نتایج.',
+    scan_analyzing:'در حال تحلیل…', scan_ai_sub:'هوش مصنوعی ما پروفایل پوستی شما را نقشه‌برداری می‌کند. چند ثانیه طول می‌کشد.',
+    scan_s1:'تشخیص سطح پوست', scan_s2:'نقشه‌برداری بافت و رنگ', scan_s3:'تحلیل منافذ و چربی', scan_s4:'تولید پروفایل پوستی',
+    use_camera:'استفاده از دوربین', upload_photo:'آپلود عکس', skip_scan:'رد کردن — استفاده از داده‌های پرسشنامه',
+    camera_denied:'دسترسی به دوربین رد شد. لطفاً یک عکس آپلود کنید.',
+    capture_photo:'عکس بگیرید', cancel_btn:'لغو',
+    survey_step:'مرحله', step_of:'از',
+    grade_excellent:'عالی', grade_good:'خوب', grade_fair:'متوسط', grade_needs:'نیاز به توجه',
+    skin_health:' سلامت پوست',
+    type_dry:'پوست خشک', type_oily:'پوست چرب', type_combination:'پوست مختلط', type_sensitive:'پوست حساس', type_normal:'پوست معمولی',
+    summary_oily:'پوست شما تمایل به تولید بیش از حد چربی دارد که منجر به ظاهر براق و جوش‌های احتمالی می‌شود. آبرسانی سبک و غیر کومدوژنیک کلید است.',
+    summary_dry:'سد پوستی شما به حمایت بیشتری نیاز دارد. بر روی امولیانت‌های غنی تمرکز کنید تا رطوبت را در طول روز حفظ کنید.',
+    summary_combination:'ناحیه T شما بیشتر مستعد چربی است در حالی که گونه‌های شما متعادل هستند. یک روتین هدفمند منطقه‌ای برای شما بهتر کار می‌کند.',
+    summary_sensitive:'پوست شما به راحتی واکنش نشان می‌دهد و به فرمول‌های ملایم و بدون عطر نیاز دارد که سد پوستی را بدون تحریک تقویت کنند.',
+    summary_normal:'پوست شما به طور طبیعی متعادل است. آن را با آبرسانی سبک، آنتی‌اکسیدان‌ها و محافظت روزانه در برابر آفتاب حفظ کنید.',
+    metric_oiliness:'چربی', metric_dryness:'خشکی', metric_pores:'اندازه منافذ', metric_sensitivity:'حساسیت',
+    metric_high_oil:'بیش از حد ایده‌آل', metric_low_oil:'کنترل شده', metric_moderate:'متوسط',
+    metric_needs_hyd:'نیاز به آبرسانی', metric_well_hyd:'به خوبی آبرسانی شده',
+    metric_enlarged:'به وضوح بزرگ', metric_minimal:'حداقل',
+    metric_reactive:'واکنشی', metric_resilient:'مقاوم',
+    tag_acne:'آکنه', tag_wrinkles:'چروک', tag_darkspots:'لکه‌های تیره', tag_dullness:'کدری پوست', tag_pores:'منافذ بزرگ', tag_redness:'قرمزی', tag_dehydration:'کم‌آبی',
+    no_concerns:'هیچ مشکل عمده‌ای شناسایی نشد ✓',
+  },
+  ar: {
+    dir:'rtl',
+    nav_how:'كيف يعمل', nav_start:'بدء التحليل', nav_get_started:'ابدأ',
+    hero_badge:'تحليل البشرة بالذكاء الاصطناعي',
+    hero_h1_a:'اعرف', hero_h1_b:'بشرتك.', hero_h1_c:'أحبّ نفسك.',
+    hero_sub:'يرسم الذكاء الاصطناعي المتقدم خريطة بشرتك في ثوانٍ، ثم يبني روتيناً مخصصاً من منتجات حقيقية مدعومة بالعلم.',
+    hero_cta:'حلّل بشرتي — مجاناً', hero_how:'اكتشف كيف يعمل',
+    stat1_n:'+٥٠ألف', stat1_l:'ملف بشرة', stat2_n:'٩٨٪', stat2_l:'دقة', stat3_n:'٤.٩★', stat3_l:'تقييم التطبيق',
+    card_dna:'نتيجة الحمض النووي للبشرة', card_dna_sub:'ملفك الشخصي الفريد', card_routine:'روتين اليوم', card_routine_sub:'٣ خطوات مطابقة',
+    footer_copy:'© 2026 SelfX · اعرف بشرتك. أحبّ نفسك.',
+    how_label:'كيف يعمل', how_h2:'تحليل بشرتك في <em class="text-orange not-italic">ثلاث خطوات</em>',
+    s1_t:'أخبرنا عنك', s1_d:'استبيان سريع من 8 أسئلة حول نوع بشرتك ومخاوفك وأسلوب حياتك. أقل من 90 ثانية.',
+    s2_t:'الذكاء الاصطناعي يحلل بشرتك', s2_d:'يرسم مسحنا خريطة بشرتك عبر 4 مقاييس رئيسية — الدهون، الجفاف، المسام، والحساسية.',
+    s3_t:'احصل على روتينك', s3_d:'احصل على روتين صباحي/مسائي مخصص بالكامل مع منتجات منتقاة لملف بشرتك.',
+    start_free:'ابدأ تحليلك المجاني',
+    trust1:'مراجَع من أطباء الجلد', trust2:'تحليل متوافق مع FDA', trust3:'نتائج في 60 ثانية', trust4:'+50,000 مستخدم سعيد',
+    results_header:'تقرير بشرتك', products_header:'موصى به لك', routine_header:'روتينك',
+    view_products:'عرض المنتجات', build_routine:'بناء الروتين', start_over:'ابدأ من جديد',
+    analysis_complete:'اكتمل تحليل البشرة', results_cta:'عرض المنتجات المخصصة لي ←', identified_concerns:'المخاوف المحددة',
+    products_match:'تطابقك',
+    products_h2:'منتجات مطابقة <em class="text-orange not-italic">لبشرتك</em>',
+    products_sub:'تمت تصفية كل توصية من خلال DNA بشرتك — وليس من قوائم الأكثر مبيعاً.',
+    products_cta:'← بناء روتيني الصباح/المساء',
+    why_title:'لماذا يناسبك هذا المنتج', add_to_routine:'أضف إلى الروتين',
+    personalized:'مخصص',
+    routine_h2:'روتينك اليومي <em class="text-orange not-italic">للعناية بالبشرة</em>',
+    routine_sub:'اتبع هذه الخطوات كل يوم. الاتساق هو أهم مكوّن.',
+    am_title:'روتين الصباح', am_sub:'AM · بعد الاستيقاظ', pm_title:'روتين الليل', pm_sub:'PM · قبل النوم',
+    pro_tips:'نصائح احترافية',
+    tip1_t:'كن منتظماً', tip1_d:'يعمل العناية بالبشرة من خلال التكرار اليومي. تفويت يوم أحياناً مقبول — تفويت أسابيع لا.',
+    tip2_t:'واقي الشمس كل صباح', tip2_d:'أضرار الأشعة فوق البنفسجية مسؤولة عن 80٪ من الشيخوخة المرئية.',
+    tip3_t:'ترطيب من الداخل', tip3_d:'8 أكواب ماء يومياً تؤثر مباشرة على نضارة بشرتك وحاجز الحماية.',
+    save_results:'احفظ نتائجك', email_h3:'أرسل روتيني إلى بريدي الإلكتروني',
+    email_sub:'احصل على روتينك الصباحي/المسائي وملف بشرتك المخصص عبر البريد الإلكتروني — مجاناً، بدون بريد مزعج.',
+    email_placeholder:'بريدك@الإلكتروني', email_cta:'إرسال نتائجي', email_no_spam:'لا بريد مزعج · إلغاء الاشتراك في أي وقت',
+    email_sent_t:'تم إرسال النتائج!', email_sent_d:'تحقق من بريدك الوارد للحصول على روتينك المخصص.', back_home:'العودة للرئيسية',
+    ai_face:'تحليل الوجه بالذكاء الاصطناعي', scan_title:'جاهز للمسح',
+    scan_sub:'ضع وجهك في الإطار. احرص على إضاءة طبيعية لأفضل النتائج.',
+    scan_analyzing:'جارٍ التحليل…', scan_ai_sub:'يرسم ذكاؤنا الاصطناعي خريطة ملفك الجلدي. يستغرق هذا بضع ثوانٍ.',
+    scan_s1:'كشف سطح الجلد', scan_s2:'رسم خريطة النسيج والنبرة', scan_s3:'تحليل المسام والدهون', scan_s4:'إنشاء ملف بشرتك',
+    use_camera:'استخدام الكاميرا', upload_photo:'رفع صورة', skip_scan:'تخطِّ — استخدم بيانات الاستبيان فقط',
+    camera_denied:'تم رفض الوصول إلى الكاميرا. يرجى رفع صورة بدلاً من ذلك.',
+    capture_photo:'التقاط صورة', cancel_btn:'إلغاء',
+    survey_step:'خطوة', step_of:'من',
+    grade_excellent:'ممتاز', grade_good:'جيد', grade_fair:'مقبول', grade_needs:'يحتاج اهتماماً',
+    skin_health:' صحة البشرة',
+    type_dry:'بشرة جافة', type_oily:'بشرة دهنية', type_combination:'بشرة مختلطة', type_sensitive:'بشرة حساسة', type_normal:'بشرة عادية',
+    summary_oily:'تميل بشرتك إلى الإفراط في إنتاج الزهم مما يؤدي إلى مظهر لامع وحبوب محتملة. الترطيب الخفيف وغير الانسدادي هو المفتاح.',
+    summary_dry:'تحتاج حاجز بشرتك إلى دعم إضافي. ركّز على المرطبات الغنية للحفاظ على الرطوبة طوال اليوم.',
+    summary_combination:'منطقة T لديك أكثر ميلاً للدهون بينما تبقى خديك متوازنَين. روتين مستهدف للمناطق هو الأنسب لك.',
+    summary_sensitive:'بشرتك تتفاعل بسهولة وتحتاج إلى تركيبات لطيفة وخالية من العطور تعزز الحاجز دون تهيج.',
+    summary_normal:'بشرتك متوازنة بشكل طبيعي. حافظ عليها بترطيب خفيف ومضادات الأكسدة وحماية يومية من الشمس.',
+    metric_oiliness:'الدهون', metric_dryness:'الجفاف', metric_pores:'حجم المسام', metric_sensitivity:'الحساسية',
+    metric_high_oil:'أعلى من المثالي', metric_low_oil:'تحت السيطرة', metric_moderate:'معتدل',
+    metric_needs_hyd:'يحتاج ترطيباً', metric_well_hyd:'مرطب جيداً',
+    metric_enlarged:'متوسعة بشكل واضح', metric_minimal:'في أدنى مستوياتها',
+    metric_reactive:'تفاعلية', metric_resilient:'مرنة',
+    tag_acne:'حب الشباب', tag_wrinkles:'تجاعيد', tag_darkspots:'بقع داكنة', tag_dullness:'شحوب', tag_pores:'مسام واسعة', tag_redness:'احمرار', tag_dehydration:'جفاف',
+    no_concerns:'لا مخاوف رئيسية محددة ✓',
+  },
+};
+
+function T(key) { return (translations[currentLang] && translations[currentLang][key]) || translations.en[key] || key; }
+
+function applyTranslations() {
+  const t = translations[currentLang];
+  document.documentElement.dir = t.dir;
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = T(el.getAttribute('data-t')); });
+  document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = T(el.getAttribute('data-tp')); });
+}
+
+function selectLanguage(lang) {
+  currentLang = lang;
+  applyTranslations();
+  navigate('landing');
+}
+
+// ─── SURVEY TRANSLATIONS ──────────────────────────────────────────
+const questionsTr = {
+  en: null, // populated below from main questions array
+  fr: [
+    { id:'gender', type:'single', q:"Commençons par vous.", sub:"Comment vous identifiez-vous?", emoji:'👤',
+      opts:[{val:'female',label:'Femme',emoji:'👩'},{val:'male',label:'Homme',emoji:'👨'},{val:'nonbinary',label:'Non-binaire',emoji:'🧑'},{val:'prefer',label:'Préfère ne pas répondre',emoji:'🤐'}] },
+    { id:'age', type:'single', q:"Quelle est votre tranche d'âge?", sub:"La peau évolue avec l'âge.", emoji:'🎂',
+      opts:[{val:'under18',label:'Moins de 18'},{val:'18-24',label:'18 – 24'},{val:'25-34',label:'25 – 34'},{val:'35-44',label:'35 – 44'},{val:'45-54',label:'45 – 54'},{val:'55+',label:'55+'}] },
+    { id:'skinType', type:'single', q:"Comment décririez-vous votre peau?", sub:"Choisissez l'option qui correspond le plus.", emoji:'🪞',
+      opts:[{val:'dry',label:'Sèche',desc:'Se sent tendue, squameuse ou rugueuse',emoji:'🏜️'},{val:'oily',label:'Grasse',desc:'Brillante, pores dilatés, acné',emoji:'💦'},{val:'combination',label:'Mixte',desc:'Zone T grasse, joues normales',emoji:'⚖️'},{val:'sensitive',label:'Sensible',desc:'Réagit facilement, rougeurs',emoji:'🌿'},{val:'normal',label:'Normale',desc:'Équilibrée, peu de problèmes',emoji:'✨'}] },
+    { id:'concerns', type:'multi', q:"Quelles sont vos principales préoccupations?", sub:"Sélectionnez tout ce qui s'applique.", emoji:'🔍',
+      opts:[{val:'acne',label:'Acné et boutons',emoji:'🔴'},{val:'wrinkles',label:'Rides et ridules',emoji:'📏'},{val:'darkspots',label:'Taches sombres',emoji:'🟤'},{val:'dullness',label:'Teint terne',emoji:'😴'},{val:'pores',label:'Pores dilatés',emoji:'🔬'},{val:'redness',label:'Rougeurs',emoji:'🌡️'},{val:'dehydration',label:'Déshydratation',emoji:'💧'}] },
+    { id:'sensitivity', type:'single', q:"Quelle est la sensibilité de votre peau?", sub:"Réagit-elle aux nouveaux produits?", emoji:'🌡️',
+      opts:[{val:'none',label:'Non sensible',desc:'Tolère la plupart des produits'},{val:'slight',label:'Légèrement sensible',desc:'Réactions légères occasionnelles'},{val:'moderate',label:'Modérément sensible',desc:'Réactions aux parfums'},{val:'very',label:'Très sensible',desc:'Réagit à presque tout'}] },
+    { id:'oiliness', type:'single', q:"À quel point votre peau est-elle grasse?", sub:"En milieu de journée.", emoji:'✨',
+      opts:[{val:'none',label:'Pas grasse du tout'},{val:'slight',label:'Légèrement grasse'},{val:'moderate',label:'Modérément grasse'},{val:'very',label:'Très grasse'}] },
+    { id:'dryness', type:'single', q:"À quel point votre peau est-elle sèche?", sub:"Tension et squames.", emoji:'🏜️',
+      opts:[{val:'none',label:'Pas sèche du tout'},{val:'slight',label:'Légèrement sèche'},{val:'moderate',label:'Modérément sèche'},{val:'very',label:'Très sèche'}] },
+    { id:'routine', type:'single', q:"Quelle est votre routine actuelle?", sub:"Sans jugement.", emoji:'📋',
+      opts:[{val:'none',label:'Aucune',desc:'Je me lave le visage à l\'eau',emoji:'💧'},{val:'basic',label:'Basique',desc:'Nettoyant + hydratant',emoji:'🫧'},{val:'moderate',label:'Modérée',desc:'Nettoyant + sérum + hydratant + SPF',emoji:'🧴'},{val:'advanced',label:'Avancée',desc:'Multi-étapes + actifs',emoji:'🔬'}] },
+  ],
+  fa: [
+    { id:'gender', type:'single', q:"بیایید با خودتان شروع کنیم.", sub:"جنسیت شما چیست؟", emoji:'👤',
+      opts:[{val:'female',label:'زن',emoji:'👩'},{val:'male',label:'مرد',emoji:'👨'}] },
+    { id:'age', type:'single', q:"محدوده سنی شما چیست؟", sub:"نیازهای پوست با سن تغییر می‌کند.", emoji:'🎂',
+      opts:[{val:'under18',label:'زیر ۱۸'},{val:'18-24',label:'۱۸ – ۲۴'},{val:'25-34',label:'۲۵ – ۳۴'},{val:'35-44',label:'۳۵ – ۴۴'},{val:'45-54',label:'۴۵ – ۵۴'},{val:'55+',label:'+۵۵'}] },
+    { id:'skinType', type:'single', q:"پوست خود را چطور توصیف می‌کنید؟", sub:"گزینه‌ای که بیشتر روزها مناسب است انتخاب کنید.", emoji:'🪞',
+      opts:[{val:'dry',label:'خشک',desc:'احساس کشیدگی، پوسته‌پوسته یا زبر',emoji:'🏜️'},{val:'oily',label:'چرب',desc:'براق، منافذ بزرگ، مستعد آکنه',emoji:'💦'},{val:'combination',label:'مختلط',desc:'ناحیه T چرب، گونه‌های معمولی',emoji:'⚖️'},{val:'sensitive',label:'حساس',desc:'به راحتی واکنش نشان می‌دهد',emoji:'🌿'},{val:'normal',label:'معمولی',desc:'متعادل، مشکل کمی دارد',emoji:'✨'}] },
+    { id:'concerns', type:'multi', q:"نگرانی‌های اصلی پوست شما چیست؟", sub:"همه موارد صادق را انتخاب کنید.", emoji:'🔍',
+      opts:[{val:'acne',label:'آکنه و جوش',emoji:'🔴'},{val:'wrinkles',label:'چروک و خطوط',emoji:'📏'},{val:'darkspots',label:'لکه‌های تیره',emoji:'🟤'},{val:'dullness',label:'کدری پوست',emoji:'😴'},{val:'pores',label:'منافذ بزرگ',emoji:'🔬'},{val:'redness',label:'قرمزی',emoji:'🌡️'},{val:'dehydration',label:'کم‌آبی',emoji:'💧'}] },
+    { id:'sensitivity', type:'single', q:"پوست شما چقدر حساس است؟", sub:"آیا به محصولات جدید واکنش نشان می‌دهد؟", emoji:'🌡️',
+      opts:[{val:'none',label:'حساس نیست',desc:'اکثر محصولات را تحمل می‌کند'},{val:'slight',label:'کمی حساس',desc:'واکنش‌های خفیف گاهی'},{val:'moderate',label:'متوسط',desc:'واکنش منظم به عطرها'},{val:'very',label:'خیلی حساس',desc:'به تقریباً همه چیز واکنش نشان می‌دهد'}] },
+    { id:'oiliness', type:'single', q:"پوست شما چقدر چرب می‌شود؟", sub:"در اواسط روز.", emoji:'✨',
+      opts:[{val:'none',label:'اصلاً چرب نیست'},{val:'slight',label:'کمی چرب'},{val:'moderate',label:'متوسط'},{val:'very',label:'خیلی چرب'}] },
+    { id:'dryness', type:'single', q:"پوست شما چقدر خشک احساس می‌شود؟", sub:"کشیدگی و پوسته‌پوسته شدن.", emoji:'🏜️',
+      opts:[{val:'none',label:'اصلاً خشک نیست'},{val:'slight',label:'کمی خشک'},{val:'moderate',label:'متوسط'},{val:'very',label:'خیلی خشک'}] },
+    { id:'routine', type:'single', q:"روتین فعلی مراقبت از پوست شما چیست؟", sub:"بدون قضاوت — همانجایی که هستید.", emoji:'📋',
+      opts:[{val:'none',label:'هیچ',desc:'فقط با آب می‌شویم',emoji:'💧'},{val:'basic',label:'پایه',desc:'پاک‌کننده + مرطوب‌کننده',emoji:'🫧'},{val:'moderate',label:'متوسط',desc:'پاک‌کننده + سرم + مرطوب‌کننده + SPF',emoji:'🧴'},{val:'advanced',label:'پیشرفته',desc:'چند مرحله + مواد فعال',emoji:'🔬'}] },
+  ],
+  ar: [
+    { id:'gender', type:'single', q:"لنبدأ بك.", sub:"كيف تعرّف نفسك؟", emoji:'👤',
+      opts:[{val:'female',label:'أنثى',emoji:'👩'},{val:'male',label:'ذكر',emoji:'👨'},{val:'nonbinary',label:'ثنائي الجنس',emoji:'🧑'},{val:'prefer',label:'أفضل عدم الإفصاح',emoji:'🤐'}] },
+    { id:'age', type:'single', q:"ما هي فئتك العمرية؟", sub:"تتغير احتياجات البشرة مع العمر.", emoji:'🎂',
+      opts:[{val:'under18',label:'أقل من 18'},{val:'18-24',label:'18 – 24'},{val:'25-34',label:'25 – 34'},{val:'35-44',label:'35 – 44'},{val:'45-54',label:'45 – 54'},{val:'55+',label:'+55'}] },
+    { id:'skinType', type:'single', q:"كيف تصف بشرتك؟", sub:"اختر الخيار الأنسب في معظم الأيام.", emoji:'🪞',
+      opts:[{val:'dry',label:'جافة',desc:'تشعر بالشد أو التقشر',emoji:'🏜️'},{val:'oily',label:'دهنية',desc:'لامعة، مسام متسعة، عرضة للحبوب',emoji:'💦'},{val:'combination',label:'مختلطة',desc:'منطقة T دهنية، الخدود طبيعية',emoji:'⚖️'},{val:'sensitive',label:'حساسة',desc:'تتفاعل بسهولة، احمرار',emoji:'🌿'},{val:'normal',label:'عادية',desc:'متوازنة، مشاكل قليلة',emoji:'✨'}] },
+    { id:'concerns', type:'multi', q:"ما هي مخاوفك الرئيسية للبشرة؟", sub:"اختر كل ما ينطبق.", emoji:'🔍',
+      opts:[{val:'acne',label:'حب الشباب',emoji:'🔴'},{val:'wrinkles',label:'التجاعيد',emoji:'📏'},{val:'darkspots',label:'البقع الداكنة',emoji:'🟤'},{val:'dullness',label:'الإشراق',emoji:'😴'},{val:'pores',label:'المسام الواسعة',emoji:'🔬'},{val:'redness',label:'الاحمرار',emoji:'🌡️'},{val:'dehydration',label:'الجفاف',emoji:'💧'}] },
+    { id:'sensitivity', type:'single', q:"ما مدى حساسية بشرتك؟", sub:"هل تتفاعل مع المنتجات الجديدة؟", emoji:'🌡️',
+      opts:[{val:'none',label:'غير حساسة',desc:'تتحمل معظم المنتجات'},{val:'slight',label:'حساسة قليلاً',desc:'تفاعلات خفيفة أحياناً'},{val:'moderate',label:'حساسة باعتدال',desc:'تفاعلات منتظمة مع العطور'},{val:'very',label:'حساسة جداً',desc:'تتفاعل مع كل شيء تقريباً'}] },
+    { id:'oiliness', type:'single', q:"كم تصبح بشرتك دهنية؟", sub:"في منتصف اليوم.", emoji:'✨',
+      opts:[{val:'none',label:'غير دهنية إطلاقاً'},{val:'slight',label:'دهنية قليلاً'},{val:'moderate',label:'دهنية باعتدال'},{val:'very',label:'دهنية جداً'}] },
+    { id:'dryness', type:'single', q:"كم تشعر بشرتك بالجفاف؟", sub:"الشد والتقشر.", emoji:'🏜️',
+      opts:[{val:'none',label:'غير جافة إطلاقاً'},{val:'slight',label:'جافة قليلاً'},{val:'moderate',label:'جافة باعتدال'},{val:'very',label:'جافة جداً'}] },
+    { id:'routine', type:'single', q:"ما روتين العناية ببشرتك الحالي؟", sub:"بلا أحكام — سنقابلك أينما أنت.", emoji:'📋',
+      opts:[{val:'none',label:'لا يوجد',desc:'أغسل وجهي بالماء',emoji:'💧'},{val:'basic',label:'أساسي',desc:'منظف + مرطب',emoji:'🫧'},{val:'moderate',label:'متوسط',desc:'منظف + سيروم + مرطب + واقي شمس',emoji:'🧴'},{val:'advanced',label:'متقدم',desc:'خطوات متعددة + مواد فعّالة',emoji:'🔬'}] },
+  ],
+};
+
+// ─── PRODUCT CONTENT TRANSLATIONS ────────────────────────────────
+// Each entry: { category, desc, why }  (product names stay as brand names)
+const productTr = {
+  fr: {
+    1:{ cat:'Sérum', desc:"Sérum à la vitamine C qui cible les taches sombres, les cicatrices d'acné et les dommages des radicaux libres. Antioxydant puissant.", why:"Votre profil montre des signes de teint irrégulier — la vitamine C est la voie la plus rapide vers l'éclat." },
+    2:{ cat:'Nettoyant', desc:"Nettoyant doux sans savon adapté à tous les types de peau. Maintient le pH naturel (5,5), adoucit et hydrate.", why:"Un nettoyant équilibré en pH est la base de toute routine efficace, quel que soit votre type de peau." },
+    3:{ cat:'Écran solaire', desc:"Gel SPF 50 ultra-léger protégeant contre UVA, UVB & IR. Non comédogène, texture soyeuse, prévient les taches.", why:"Le SPF quotidien est indispensable. Ce gel ne bouche pas les pores ni ne provoque de breakouts." },
+    4:{ cat:'Écran solaire', desc:"Protection profonde contre UVA, UVB, VL & IR. Contient de la vitamine C stabilisée. Non comédogène, hypoallergénique.", why:"Combine SPF et vitamine C pour une double action protection solaire et éclat en une étape." },
+    5:{ cat:'Hydratant', desc:"Gel-crème boosteur de collagène pour peau sèche et atopique. Anti-rides, régénérant, améliore l'apparence.", why:"Votre peau sèche a besoin d'un boost de barrière hydratante — cette formule collagène répare pendant le sommeil." },
+    6:{ cat:'Exfoliant', desc:"Exfoliant physique doux aux grains d'abricot naturels. Régénère les cellules, élimine les impuretés, hydrate.", why:"L'exfoliation 2-3x par semaine accélérera significativement vos résultats d'uniformisation du teint." },
+    7:{ cat:'Traitement', desc:"Élimine les cellules mortes, réduit les taches sombres, renforce le collagène, élimine l'excès de sébum. Contient de la vitamine C.", why:"Exfoliation chimique ciblée pour déboucher les pores et estomper la pigmentation." },
+    8:{ cat:'Traitement', desc:"Inhibe l'activité des bactéries acnéiques, réduit la production de sébum et l'inflammation, prévient les nouvelles éruptions.", why:"Cible directement les bactéries et la surproduction de sébum à l'origine de vos boutons." },
+    9:{ cat:'Hydratant', desc:"Hydrate intensément la peau grasse déshydratée avec une texture extrêmement légère. Fini mat, anti-acné, sans huile.", why:"La peau grasse est souvent déshydratée — ce gel sans huile hydrate sans déclencher plus de sébum." },
+    10:{ cat:'Exfoliant', desc:"Convient aux peaux grasses. Exfoliation physique et chimique. Décolle les pores, élimine les cellules mortes et l'excès de sébum.", why:"Exfoliation double action spécialement formulée pour les peaux grasses — décolle les pores et éclat." },
+    11:{ cat:'Hydratant + SPF', desc:"4 en 1: hydratant, couvrance fond de teint, SPF30 et anti-acné. Matifie la peau grasse.", why:"Simplifie votre routine AM — une étape couvre l'hydratation, l'anti-acné, le SPF et la couverture légère." },
+    12:{ cat:'Hydratant + SPF', desc:"3 en 1: hydratant, écran solaire SPF30 et anti-acné. Léger, non comédogène.", why:"Un hydratant SPF sans chichi pour peau grasse — assez léger pour tous les jours." },
+    13:{ cat:'Crème nuit', desc:"Hydratant puissant avec boosteur de collagène et élastine pour peau normale à sèche. Répare pendant le sommeil.", why:"La nuit est la fenêtre de réparation de votre peau — cette crème maximise la récupération." },
+    14:{ cat:'Hydratant', desc:"Hydratant profond 24h au Rétinol et Oméga-3 pour peau normale à sèche. Longue durée, éclat, anti-inflammatoire.", why:"Rétinol + Oméga-3 en formule légère : bénéfices anti-âge sans la sécheresse du rétinol pur." },
+    15:{ cat:'Traitement', desc:"Lotion anti-âge pour la peau relâchée. Prévient le vieillissement, réduit les rides autour des yeux et des lèvres.", why:"Restauration ciblée de l'élasticité dans les zones les plus sujettes à l'affaissement." },
+    16:{ cat:'Traitement', desc:"Crème éclaircissante sans hydroquinone pour tous les types de peau. Contient de l'acide hyaluronique. Anti-taches, hydratant.", why:"Éclaircissement sans hydroquinone qui estompe les taches sombres sans irriter la peau sensible." },
+    17:{ cat:'Écran solaire + Anti-âge', desc:"SPF 50, sans huile. Protège contre UVA/UVB/VL/IR tout en rajeunissant, hydratant et luttant contre les rides.", why:"Le meilleur ingrédient anti-âge est le SPF — celui-ci double comme traitement quotidien." },
+    18:{ cat:'Contour des yeux', desc:"Crème anti-rides et anti-cernes pour tous les types de peau. Fortifiante, régénérante et hydratante.", why:"Le contour des yeux vieillit en premier — cette crème spécialisée prévient et répare." },
+  },
+  fa: {
+    1:{ cat:'سرم', desc:"سرم روشن‌کننده ویتامین C که لکه‌های تیره، جای جوش و آسیب رادیکال‌های آزاد را هدف قرار می‌دهد. حفاظت آنتی‌اکسیدانی قوی.", why:"پروفایل پوستی شما نشانه‌های ناهمواری رنگ دارد — ویتامین C سریع‌ترین مسیر به درخشندگی است." },
+    2:{ cat:'پاک‌کننده', desc:"پاک‌کننده ملایم بدون صابون مناسب برای همه انواع پوست. pH طبیعی (۵.۵) را حفظ می‌کند، نرم و مرطوب‌کننده است.", why:"پاک‌کننده با pH متعادل پایه هر روتین موثری است، صرف نظر از نوع پوست شما." },
+    3:{ cat:'ضد آفتاب', desc:"ژل SPF 50 فوق‌العاده سبک که از UVA، UVB و IR محافظت می‌کند. غیر کومدوژنیک، بافت ابریشمی، از لکه‌ها جلوگیری می‌کند.", why:"SPF روزانه ضروری است. این ژل منافذ را مسدود نمی‌کند." },
+    4:{ cat:'ضد آفتاب', desc:"محافظت عمیق در برابر UVA، UVB، VL و IR. حاوی ویتامین C پایدار. غیر کومدوژنیک، هیپوآلرژنیک.", why:"SPF و ویتامین C را برای محافظت دوگانه در یک مرحله ترکیب می‌کند." },
+    5:{ cat:'مرطوب‌کننده', desc:"ژل-کرم تقویت‌کننده کلاژن برای پوست خشک. ضد چروک، جوان‌کننده، بهبود بازسازی پوست.", why:"پوست خشک شما به تقویت سد رطوبتی نیاز دارد — این فرمول کلاژن در خواب ترمیم می‌کند." },
+    6:{ cat:'لایه‌بردار', desc:"اسکراب فیزیکی ملایم با دانه‌های زردآلوی طبیعی. سلول‌های پوستی را جوان می‌کند، ناخالصی‌ها را پاک می‌کند.", why:"لایه‌برداری ۲-۳ بار در هفته نتایج یکنواخت‌سازی رنگ شما را به‌طور قابل توجهی تسریع می‌کند." },
+    7:{ cat:'درمان', desc:"سلول‌های مرده را پاک می‌کند، عمق لکه‌های تیره را کاهش می‌دهد، کلاژن را تقویت می‌کند. حاوی ویتامین C.", why:"لایه‌برداری شیمیایی هدفمند برای باز کردن منافذ و از بین بردن رنگدانه." },
+    8:{ cat:'درمان', desc:"فعالیت باکتری‌های ایجادکننده آکنه را مهار می‌کند، تولید سبوم و التهاب را کاهش می‌دهد.", why:"مستقیماً باکتری‌ها و تولید بیش از حد سبوم که باعث جوش‌های شما می‌شود را هدف قرار می‌دهد." },
+    9:{ cat:'مرطوب‌کننده', desc:"پوست چرب کم‌آب را با بافتی فوق‌العاده سبک آبرسانی عمیق می‌کند. مات‌کننده، ضد جوش، بدون روغن.", why:"پوست چرب اغلب کم‌آب است — این ژل بدون روغن آبرسانی می‌کند بدون اینکه سبوم بیشتری تولید کند." },
+    10:{ cat:'لایه‌بردار', desc:"مناسب برای پوست چرب. لایه‌برداری فیزیکی و شیمیایی. منافذ را باز می‌کند، سبوم اضافی را پاک می‌کند.", why:"لایه‌برداری دو عمله مخصوص پوست چرب — منافذ را باز می‌کند و روشنی می‌دهد." },
+    11:{ cat:'مرطوب‌کننده + SPF', desc:"۴ در ۱: مرطوب‌کننده، پوشش فانداسیون، SPF30 و ضد جوش. پوست چرب را مات می‌کند.", why:"روتین AM شما را ساده می‌کند — یک مرحله، آبرسانی، ضد جوش، SPF و پوشش سبک." },
+    12:{ cat:'مرطوب‌کننده + SPF', desc:"۳ در ۱: مرطوب‌کننده، ضد آفتاب SPF30 و ضد جوش. سبک، غیر کومدوژنیک.", why:"یک مرطوب‌کننده SPF ساده برای پوست چرب — به اندازه کافی سبک برای استفاده روزانه." },
+    13:{ cat:'کرم شب', desc:"مرطوب‌کننده قوی با تقویت‌کننده کلاژن و الاستین برای پوست معمولی تا خشک. در خواب ترمیم می‌کند.", why:"شب پنجره ترمیم پوست شماست — این کرم بازیابی را با مواد فعال کلاژن‌ساز به حداکثر می‌رساند." },
+    14:{ cat:'مرطوب‌کننده', desc:"مرطوب‌کننده عمیق ۲۴ ساعته با رتینول و امگا-۳ برای پوست معمولی تا خشک. ماندگار، روشن‌کننده، ضدالتهاب.", why:"رتینول + امگا-۳ در فرمولی سبک: فواید ضد پیری بدون خشکی رتینول خالص." },
+    15:{ cat:'درمان', desc:"لوسیون ضد پیری برای پوست شل. از پیری پوست جلوگیری می‌کند، چروک‌های اطراف چشم و لب را کاهش می‌دهد.", why:"بازگرداندن هدفمند الاستیسیته در مناطقی که بیشترین مستعد افتادگی هستند." },
+    16:{ cat:'درمان', desc:"کرم روشن‌کننده بدون هیدروکینون برای همه انواع پوست. حاوی اسید هیالورونیک. ضد لکه، آبرسانی.", why:"روشن‌سازی بدون هیدروکینون که لکه‌های تیره را بدون تحریک پوست حساس محو می‌کند." },
+    17:{ cat:'ضد آفتاب + ضد پیری', desc:"SPF 50، بدون روغن. در برابر UVA/UVB/VL/IR محافظت می‌کند و همزمان جوان‌کننده و ضد چروک است.", why:"بهترین ماده ضد پیری SPF است — این محصول همزمان به عنوان درمان روزانه جوان‌کننده عمل می‌کند." },
+    18:{ cat:'کرم دور چشم', desc:"کرم ضد چروک و ضد گودی چشم برای همه انواع پوست. تقویت‌کننده، جوان‌کننده و آبرسانی‌کننده.", why:"ناحیه دور چشم اولین جایی است که پیری نشان می‌دهد — این کرم تخصصی پیشگیری و ترمیم می‌کند." },
+  },
+  ar: {
+    1:{ cat:'سيروم', desc:"سيروم مضيء بفيتامين C يستهدف البقع الداكنة وآثار حب الشباب وأضرار الجذور الحرة. حماية مضادة للأكسدة قوية.", why:"ملف بشرتك يُظهر علامات عدم انتظام اللون — فيتامين C هو أسرع طريق إلى الإشراق." },
+    2:{ cat:'منظف', desc:"منظف لطيف خالٍ من الصابون مناسب لجميع أنواع البشرة. يحافظ على الرقم الهيدروجيني الطبيعي (5.5)، يُنعم ويُرطب.", why:"المنظف المتوازن الرقم الهيدروجيني هو أساس كل روتين فعّال بغض النظر عن نوع بشرتك." },
+    3:{ cat:'واقي شمس', desc:"جيل SPF 50 خفيف الوزن يحمي من الأشعة UVA وUVB والأشعة تحت الحمراء. غير انسدادي للمسام، قوام حريري.", why:"واقي الشمس اليومي ضروري. هذا الجيل لن يسد المسام ولن يسبب الحبوب." },
+    4:{ cat:'واقي شمس', desc:"حماية عميقة ضد UVA وUVB والأشعة المرئية والأشعة تحت الحمراء. يحتوي على فيتامين C المستقر.", why:"يجمع واقي الشمس مع فيتامين C لحماية مزدوجة وإشراق في خطوة واحدة." },
+    5:{ cat:'مرطب', desc:"جيل كريم معزز للكولاجين للبشرة الجافة. مضاد للتجاعيد، منشط، يحسن تجدد البشرة.", why:"بشرتك الجافة تحتاج إلى تعزيز حاجز الرطوبة — تصيغة الكولاجين هذه تُصلح أثناء النوم." },
+    6:{ cat:'قشر البشرة', desc:"مقشر فيزيائي لطيف بحبيبات المشمش الطبيعية. يجدد خلايا الجلد، يزيل الشوائب السطحية، يرطب.", why:"التقشير 2-3 مرات أسبوعياً سيُسرع بشكل ملحوظ نتائج توحيد لونك." },
+    7:{ cat:'علاج', desc:"يزيل الخلايا الميتة، يقلل عمق البقع الداكنة، يقوي الكولاجين، يزيل الزهم الزائد. يحتوي على فيتامين C.", why:"تقشير كيميائي مستهدف لإزالة انسداد المسام وتبهيت التصبغات." },
+    8:{ cat:'علاج', desc:"يثبط نشاط بكتيريا حب الشباب، يقلل إنتاج الزهم والالتهاب، يمنع ظهور حبوب جديدة.", why:"يستهدف مباشرة البكتيريا وفرط إنتاج الزهم الذي يسبب حبوبك." },
+    9:{ cat:'مرطب', desc:"يُرطب البشرة الدهنية المجففة بعمق بقوام خفيف للغاية. مانع للمسحة الدهنية، مضاد للحبوب، خالٍ من الزيوت.", why:"البشرة الدهنية غالباً ما تكون مجففة — هذا الجيل الخالي من الزيت يرطب دون تحفيز المزيد من الزهم." },
+    10:{ cat:'قشر البشرة', desc:"مناسب للبشرة الدهنية. تقشير فيزيائي وكيميائي. يفتح المسام، يزيل الخلايا الميتة والزهم الزائد.", why:"تقشير ثنائي الفعل مُصمم خصيصاً للبشرة الدهنية — يفتح المسام ويُشرق." },
+    11:{ cat:'مرطب + واقي شمس', desc:"4 في 1: مرطب، تغطية أساس، SPF30 ومضاد حب الشباب. يمحو مسحة الدهون.", why:"يبسط روتينك الصباحي — خطوة واحدة تغطي الترطيب ومكافحة الحبوب والحماية والتغطية الخفيفة." },
+    12:{ cat:'مرطب + واقي شمس', desc:"3 في 1: مرطب، واقي شمس SPF30 ومضاد حب الشباب. خفيف الوزن، غير انسدادي.", why:"مرطب SPF بسيط للبشرة الدهنية — خفيف بما يكفي للاستخدام اليومي." },
+    13:{ cat:'كريم ليلي', desc:"مرطب قوي بمعزز الكولاجين والإيلاستين للبشرة الطبيعية إلى الجافة. يُصلح ويُخفف الالتهاب أثناء النوم.", why:"الليل هو نافذة إصلاح بشرتك — هذا الكريم يعظم التعافي بمواد فعّالة مُعززة للكولاجين." },
+    14:{ cat:'مرطب', desc:"مرطب عميق 24 ساعة بالريتينول وأوميغا-3 للبشرة الطبيعية إلى الجافة. طويل الأمد، مُشرق، مضاد للالتهاب.", why:"ريتينول + أوميغا-3 في تركيبة خفيفة: فوائد مضادة للشيخوخة دون جفاف الريتينول النقي." },
+    15:{ cat:'علاج', desc:"لوشن مضاد للشيخوخة للبشرة المترهلة. يمنع شيخوخة الجلد، يقلل التجاعيد حول العينين والشفتين.", why:"استعادة هدفية للمرونة في المناطق الأكثر عرضة للترهل." },
+    16:{ cat:'علاج', desc:"كريم مُضيء خالٍ من الهيدروكينون لجميع أنواع البشرة. يحتوي على حمض الهيالورونيك. مضاد للبقع، مرطب.", why:"تبييض خالٍ من الهيدروكينون يُبهت البقع الداكنة دون تهيج البشرة الحساسة." },
+    17:{ cat:'واقي شمس + مضاد للشيخوخة', desc:"SPF 50، خالٍ من الزيوت. يحمي من UVA/UVB وأشعة مرئية وأشعة تحت الحمراء مع التجديد ومكافحة التجاعيد.", why:"أفضل مكوّن مضاد للشيخوخة هو واقي الشمس — هذا يُضاعف كعلاج تجديدي يومي." },
+    18:{ cat:'كريم العيون', desc:"كريم مضاد للتجاعيد والهالات السوداء لجميع أنواع البشرة. مقوٍّ، منشط ومرطب.", why:"منطقة العين هي أول ما يُظهر الشيخوخة — هذا الكريم المتخصص يمنع ويُصلح." },
+  },
+};
+
+// ─── NAVIGATION ──────────────────────────────────────────────────
+function navigate(id) {
+  document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.classList.remove('screen-fade'); });
+  const el = document.getElementById('screen-' + id);
+  if (!el) return;
+  el.classList.add('active', 'screen-fade');
+  window.scrollTo(0,0);
+  if (id === 'survey')   initSurvey();
+  if (id === 'results')  renderResults();
+  if (id === 'products') renderProducts();
+  if (id === 'routine')  renderRoutine();
+}
+
+// ─── NAV SCROLL ──────────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const nav = document.getElementById('main-nav');
+  if (!nav) return;
+  if (window.scrollY > 40) {
+    nav.style.background = '#F8F3ED';
+    nav.style.backdropFilter = '';
+    nav.style.boxShadow = '0 1px 0 rgba(0,0,0,0.06)';
+    nav.style.padding = '12px 0';
+  } else {
+    nav.style.background = 'transparent';
+    nav.style.backdropFilter = '';
+    nav.style.boxShadow = '';
+    nav.style.padding = '20px 0';
+  }
+}, { passive: true });
+
+// ─── SURVEY QUESTIONS ────────────────────────────────────────────
+const questions = [
+  {
+    id: 'gender', type: 'single',
+    q: "Let's start with you.", sub: "How do you identify?",
+    emoji: '👤',
+    opts: [
+      { val: 'female',  label: 'Female',            emoji: '👩' },
+      { val: 'male',    label: 'Male',               emoji: '👨' },
+      { val: 'nonbinary',label:'Non-binary',         emoji: '🧑' },
+      { val: 'prefer',  label: 'Prefer not to say',  emoji: '🤐' },
+    ]
+  },
+  {
+    id: 'age', type: 'single',
+    q: "What's your age range?", sub: "Skin needs change with age.",
+    emoji: '🎂',
+    opts: [
+      { val: 'under18', label: 'Under 18' },
+      { val: '18-24',   label: '18 – 24' },
+      { val: '25-34',   label: '25 – 34' },
+      { val: '35-44',   label: '35 – 44' },
+      { val: '45-54',   label: '45 – 54' },
+      { val: '55+',     label: '55+' },
+    ]
+  },
+  {
+    id: 'skinType', type: 'single',
+    q: "How would you describe your skin?", sub: "Choose the option that fits most days.",
+    emoji: '🪞',
+    opts: [
+      { val: 'dry',         label: 'Dry',         desc: 'Feels tight, flaky, or rough',        emoji: '🏜️' },
+      { val: 'oily',        label: 'Oily',         desc: 'Shiny, enlarged pores, prone to acne', emoji: '💦' },
+      { val: 'combination', label: 'Combination',  desc: 'Oily T-zone, dry or normal cheeks',   emoji: '⚖️' },
+      { val: 'sensitive',   label: 'Sensitive',    desc: 'Reacts easily, redness, itching',     emoji: '🌿' },
+      { val: 'normal',      label: 'Normal',       desc: 'Balanced, minimal concerns',          emoji: '✨' },
+    ]
+  },
+  {
+    id: 'concerns', type: 'multi',
+    q: "What are your main skin concerns?", sub: "Select all that apply.",
+    emoji: '🔍',
+    opts: [
+      { val: 'acne',       label: 'Acne & Breakouts',     emoji: '🔴' },
+      { val: 'wrinkles',   label: 'Wrinkles & Fine Lines', emoji: '📏' },
+      { val: 'darkspots',  label: 'Dark Spots & Pigmentation', emoji: '🟤' },
+      { val: 'dullness',   label: 'Dullness & Uneven Tone', emoji: '😴' },
+      { val: 'pores',      label: 'Large Pores',           emoji: '🔬' },
+      { val: 'redness',    label: 'Redness & Irritation',  emoji: '🌡️' },
+      { val: 'dehydration',label: 'Dehydration',           emoji: '💧' },
+    ]
+  },
+  {
+    id: 'sensitivity', type: 'single',
+    q: "How sensitive is your skin?", sub: "Does it react to new products or ingredients?",
+    emoji: '🌡️',
+    opts: [
+      { val: 'none',     label: 'Not sensitive',          desc: 'Tolerates most products' },
+      { val: 'slight',   label: 'Slightly sensitive',     desc: 'Occasional mild reactions' },
+      { val: 'moderate', label: 'Moderately sensitive',   desc: 'Regular reactions to fragrances' },
+      { val: 'very',     label: 'Very sensitive',         desc: 'Reacts to almost everything' },
+    ]
+  },
+  {
+    id: 'oiliness', type: 'single',
+    q: "How oily does your skin get?", sub: "Think about how your skin looks by midday.",
+    emoji: '✨',
+    opts: [
+      { val: 'none',   label: 'Not oily at all' },
+      { val: 'slight', label: 'Slightly oily' },
+      { val: 'moderate',label: 'Moderately oily' },
+      { val: 'very',   label: 'Very oily' },
+    ]
+  },
+  {
+    id: 'dryness', type: 'single',
+    q: "How dry does your skin feel?", sub: "Think about tightness and flakiness.",
+    emoji: '🏜️',
+    opts: [
+      { val: 'none',   label: 'Not dry at all' },
+      { val: 'slight', label: 'Slightly dry' },
+      { val: 'moderate',label: 'Moderately dry' },
+      { val: 'very',   label: 'Very dry' },
+    ]
+  },
+  {
+    id: 'routine', type: 'single',
+    q: "What's your current skincare routine?", sub: "No judgment — we'll meet you where you are.",
+    emoji: '📋',
+    opts: [
+      { val: 'none',     label: 'None',           desc: 'I wash my face with water or soap',    emoji: '💧' },
+      { val: 'basic',    label: 'Basic',           desc: 'Cleanser + moisturizer',               emoji: '🫧' },
+      { val: 'moderate', label: 'Moderate',        desc: 'Cleanser + serum + moisturizer + SPF', emoji: '🧴' },
+      { val: 'advanced', label: 'Advanced',        desc: 'Multi-step + actives + treatments',    emoji: '🔬' },
+    ]
+  },
+];
+
+let currentQ = 0;
+const TOTAL_Q = questions.length;
+
+function initSurvey() {
+  currentQ = state.step || 0;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const qs = questionsTr[currentLang] || questions;
+  const q = qs[currentQ];
+  const pct = Math.round(((currentQ + 1) / (TOTAL_Q + 1)) * 100);
+  document.getElementById('survey-step-label').textContent = `${T('survey_step')} ${currentQ + 1} ${T('step_of')} ${TOTAL_Q}`;
+  document.getElementById('survey-pct').textContent = pct + '%';
+  document.getElementById('survey-progress').style.width = pct + '%';
+  document.getElementById('survey-back-btn').style.visibility = currentQ > 0 ? 'visible' : 'hidden';
+
+  const val = state.survey[q.id];
+
+  const inner = `
+    <div class="screen-fade">
+      <div class="text-4xl mb-6">${q.emoji}</div>
+      <h2 class="display text-3xl font-medium text-ink mb-2" style="letter-spacing:-0.02em;">${q.q}</h2>
+      <p class="text-ink-60 text-sm mb-8">${q.sub}</p>
+      <div class="${q.type === 'multi' ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 gap-3'}" id="opts-container">
+        ${q.opts.map(o => renderOption(q, o, val)).join('')}
+      </div>
+      ${q.type === 'multi' ? `<div class="mt-8"><button onclick="surveyNext()" class="btn-primary w-full">Continue →</button></div>` : ''}
+    </div>`;
+  document.getElementById('survey-question-wrap').innerHTML = inner;
+}
+
+function renderOption(q, o, currentVal) {
+  const isMulti = q.type === 'multi';
+  const isSelected = isMulti
+    ? (state.survey[q.id] || []).includes(o.val)
+    : state.survey[q.id] === o.val;
+
+  const action = isMulti
+    ? `toggleMulti('${q.id}','${o.val}',this)`
+    : `selectSingle('${q.id}','${o.val}')`;
+
+  return `
+    <button class="choice ${isMulti ? 'choice-multi' : ''} ${isSelected ? 'selected' : ''}" onclick="${action}">
+      ${isMulti ? `<div class="check-box w-5 h-5 rounded flex items-center justify-center flex-shrink-0" style="border:1.5px solid #EDE5D8;transition:background 0.15s,border-color 0.15s;"></div>` : ''}
+      ${o.emoji ? `<span class="text-xl flex-shrink-0">${o.emoji}</span>` : ''}
+      <div class="flex-1 min-w-0">
+        <div class="font-medium text-ink text-sm">${o.label}</div>
+        ${o.desc ? `<div class="text-ink-60 text-xs mt-0.5">${o.desc}</div>` : ''}
+      </div>
+      ${!isMulti ? `<svg class="flex-shrink-0 opacity-30" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>` : ''}
+    </button>`;
+}
+
+function selectSingle(field, val) {
+  state.survey[field] = val;
+  surveyNext();
+}
+
+function toggleMulti(field, val, btn) {
+  if (!state.survey[field]) state.survey[field] = [];
+  const arr = state.survey[field];
+  const idx = arr.indexOf(val);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(val);
+  btn.classList.toggle('selected', idx < 0);
+  const cb = btn.querySelector('.check-box');
+  if (idx < 0) {
+    cb.style.background = '#F76C1D'; cb.style.borderColor = '#F76C1D';
+    cb.innerHTML = '<svg width="10" height="10" viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  } else {
+    cb.style.background = ''; cb.style.borderColor = '';
+    cb.innerHTML = '';
+  }
+}
+
+function surveyNext() {
+  if (currentQ < TOTAL_Q - 1) {
+    currentQ++;
+    state.step = currentQ;
+    renderQuestion();
+    window.scrollTo(0, 0);
+  } else {
+    computeScores();
+    navigate('scan');
+  }
+}
+
+function surveyBack() {
+  if (currentQ > 0) {
+    currentQ--;
+    state.step = currentQ;
+    renderQuestion();
+  } else {
+    navigate('landing');
+  }
+}
+
+// ─── SCORING ──────────────────────────────────────────────────────
+function computeScores() {
+  const s = state.survey;
+  const oMap = { none:5, slight:30, moderate:60, very:85 };
+  const dMap = { none:5, slight:30, moderate:60, very:85 };
+  const senMap = { none:5, slight:30, moderate:60, very:85 };
+
+  let oiliness    = oMap[s.oiliness] ?? 30;
+  let dryness     = dMap[s.dryness]  ?? 30;
+  let sensitivity = senMap[s.sensitivity] ?? 20;
+  let pores       = 20;
+
+  // Adjust from skinType
+  if (s.skinType === 'oily')        { oiliness = Math.max(oiliness, 65); pores = 55; }
+  if (s.skinType === 'dry')         { dryness  = Math.max(dryness, 65); }
+  if (s.skinType === 'combination') { oiliness = Math.max(oiliness, 45); dryness = Math.max(dryness, 35); pores = 40; }
+  if (s.skinType === 'sensitive')   { sensitivity = Math.max(sensitivity, 65); }
+
+  // Adjust from concerns
+  const c = s.concerns || [];
+  if (c.includes('acne'))  { oiliness += 10; pores += 15; }
+  if (c.includes('pores')) { pores += 20; }
+  if (c.includes('redness')) { sensitivity += 15; }
+
+  // Clamp
+  const clamp = v => Math.min(95, Math.max(5, Math.round(v)));
+  oiliness = clamp(oiliness); dryness = clamp(dryness);
+  sensitivity = clamp(sensitivity); pores = clamp(pores);
+
+  // Overall = 100 - average of normalized problems
+  const avg = (oiliness + dryness + sensitivity + pores) / 4;
+  const overall = clamp(100 - avg * 0.6);
+
+  state.scores = { overall, oiliness, dryness, pores, sensitivity };
+}
+
+// ─── SCAN / CAMERA ───────────────────────────────────────────────
+let cameraStream = null;
+
+function handlePhotoUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const face = document.getElementById('scan-face');
+  face.style.backgroundImage = `url(${url})`;
+  face.style.backgroundSize = 'cover';
+  face.style.backgroundPosition = 'center';
+  startScan();
+}
+
+async function tryCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('photo-input').click();
+    return;
+  }
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 800 } } });
+    const video = document.getElementById('camera-preview');
+    video.srcObject = cameraStream;
+    await video.play();
+    document.getElementById('scan-frame-wrap').classList.add('hidden');
+    document.getElementById('scan-cta').classList.add('hidden');
+    video.classList.remove('hidden');
+    const wrap = document.getElementById('camera-capture-wrap');
+    wrap.classList.remove('hidden');
+    wrap.classList.add('flex');
+  } catch(err) {
+    const msg = document.getElementById('camera-denied-msg');
+    msg.classList.remove('hidden');
+    document.getElementById('photo-input').click();
+  }
+}
+
+function capturePhoto() {
+  const video = document.getElementById('camera-preview');
+  const canvas = document.getElementById('camera-canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+  const face = document.getElementById('scan-face');
+  face.style.backgroundImage = `url(${canvas.toDataURL('image/jpeg')})`;
+  face.style.backgroundSize = 'cover';
+  face.style.backgroundPosition = 'center';
+  const wrap = document.getElementById('camera-capture-wrap');
+  video.classList.add('hidden');
+  wrap.classList.add('hidden');
+  wrap.classList.remove('flex');
+  document.getElementById('scan-frame-wrap').classList.remove('hidden');
+  startScan();
+}
+
+function cancelCamera() {
+  if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+  document.getElementById('camera-preview').classList.add('hidden');
+  const wrap = document.getElementById('camera-capture-wrap');
+  wrap.classList.add('hidden');
+  wrap.classList.remove('flex');
+  document.getElementById('scan-frame-wrap').classList.remove('hidden');
+  document.getElementById('scan-cta').classList.remove('hidden');
+}
+
+function startScan() {
+  document.getElementById('scan-cta').classList.add('hidden');
+  document.getElementById('scan-line').classList.remove('hidden');
+  document.getElementById('scan-steps').classList.remove('hidden');
+  document.getElementById('scan-title').textContent = T('scan_analyzing');
+  document.getElementById('scan-subtitle').textContent = T('scan_ai_sub');
+
+  const steps = document.querySelectorAll('.scan-step-item');
+  steps.forEach(s => { s.style.opacity = '0.3'; s.querySelector('div').style.borderColor = '#EDE5D8'; });
+
+  let i = 0;
+  const delays = [0, 1400, 2600, 3800];
+  delays.forEach((delay, idx) => {
+    setTimeout(() => {
+      if (steps[idx]) {
+        steps[idx].style.opacity = '1';
+        const dot = steps[idx].querySelector('div');
+        dot.style.background = '#F76C1D';
+        dot.style.borderColor = '#F76C1D';
+        dot.innerHTML = '<svg width="10" height="10" viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
+    }, delay);
+  });
+
+  setTimeout(() => {
+    computeScores();
+    navigate('results');
+  }, 5200);
+}
+
+// ─── RESULTS ─────────────────────────────────────────────────────
+function renderResults() {
+  const s = state.scores;
+  const sv = state.survey;
+
+  // Ring
+  const circumference = 402;
+  const offset = circumference * (1 - s.overall / 100);
+  setTimeout(() => {
+    const ring = document.getElementById('score-ring');
+    if (ring) ring.style.strokeDashoffset = offset;
+  }, 200);
+
+  document.getElementById('score-number').textContent = s.overall;
+
+  const badge = document.getElementById('skin-type-badge');
+  if (badge) badge.textContent = T('type_' + (sv.skinType || 'normal'));
+  const gradeKey = s.overall >= 80 ? 'grade_excellent' : s.overall >= 65 ? 'grade_good' : s.overall >= 50 ? 'grade_fair' : 'grade_needs';
+  document.getElementById('results-headline').textContent = T(gradeKey) + T('skin_health');
+  document.getElementById('results-summary').textContent = T('summary_' + (sv.skinType || 'normal'));
+
+  // Metrics
+  const metrics = [
+    { label: T('metric_oiliness'),   val: s.oiliness,    icon: '💦', desc: s.oiliness    > 60 ? T('metric_high_oil')    : s.oiliness    < 30 ? T('metric_low_oil')    : T('metric_moderate') },
+    { label: T('metric_dryness'),    val: s.dryness,     icon: '🏜️', desc: s.dryness     > 60 ? T('metric_needs_hyd')   : s.dryness     < 30 ? T('metric_well_hyd')   : T('metric_moderate') },
+    { label: T('metric_pores'),      val: s.pores,       icon: '🔬', desc: s.pores       > 60 ? T('metric_enlarged')    : s.pores       < 30 ? T('metric_minimal')    : T('metric_moderate') },
+    { label: T('metric_sensitivity'),val: s.sensitivity, icon: '🌡️', desc: s.sensitivity > 60 ? T('metric_reactive')    : s.sensitivity < 30 ? T('metric_resilient')  : T('metric_moderate') },
+  ];
+
+  document.getElementById('metrics-grid').innerHTML = metrics.map(m => `
+    <div class="bg-white rounded-2xl p-5 shadow-card">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">${m.icon}</span>
+          <span class="text-sm font-medium text-ink">${m.label}</span>
+        </div>
+        <span class="display text-2xl font-semibold text-ink" style="letter-spacing:-0.02em;">${m.val}<span class="text-sm font-normal text-ink-40">%</span></span>
+      </div>
+      <div class="rounded-full overflow-hidden mb-2" style="height:8px;background:#EDE5D8;">
+        <div class="metric-fill" style="width:0%;" data-target="${m.val}"></div>
+      </div>
+      <div class="text-xs text-ink-60">${m.desc}</div>
+    </div>`).join('');
+
+  setTimeout(() => {
+    document.querySelectorAll('.metric-fill').forEach(bar => {
+      bar.style.width = bar.dataset.target + '%';
+    });
+  }, 300);
+
+  // Concern tags
+  const concerns = sv.concerns || [];
+  const tagColors = { acne:'bg-red-50 text-red-600', wrinkles:'bg-orange-light text-orange', darkspots:'bg-amber-50 text-amber-700', dullness:'bg-yellow-50 text-yellow-700', pores:'bg-gray-100 text-gray-600', redness:'bg-rose-50 text-rose-600', dehydration:'bg-blue-50 text-blue-600' };
+  const tags = concerns.length
+    ? concerns.map(c => `<span class="px-3 py-1 rounded-full text-xs font-medium ${tagColors[c] || 'bg-gray-100 text-gray-600'}">${T('tag_' + c) || c}</span>`).join('')
+    : `<span class="px-3 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700">${T('no_concerns')}</span>`;
+  document.getElementById('concerns-tags').innerHTML = tags;
+
+  buildRecommendations();
+}
+
+// ─── PRODUCT DATA ─────────────────────────────────────────────────
+const products = [
+  // C-PRIME
+  { id:1,  line:'C-PRIME', name:'C-PRIME Serum',                      img:'Brand_assets/products/cprime-serum.png',             category:'Serum',               emoji:'🧪', desc:'Vitamin C brightening serum that targets dark spots, acne scars, and free radical damage. Strong antioxidant protection.',              usage:'AM/PM', skinTypes:['all'],                   concerns:['darkspots','dullness','acne'],      why:'Your skin profile shows signs of uneven tone and dullness — Vitamin C is your fastest route to radiance.',                         steps:['Apply 2-3 drops to cleansed face','Gently press into skin — no rubbing','Follow with moisturizer or SPF'] },
+  { id:2,  line:'C-PRIME', name:'Liquid Syndet Cleanser',              img:'Brand_assets/products/liquid-syndet-cleanser.png',   category:'Cleanser',            emoji:'🫧', desc:'Gentle soap-free cleanser suitable for all skin types. Maintains natural skin pH (5.5), softens and moisturizes while cleansing.',      usage:'AM/PM', skinTypes:['all'],                   concerns:['redness','sensitivity'],             why:'A pH-balanced cleanser is the foundation of every effective routine, regardless of your skin type.',                               steps:['Apply to wet face with gentle circular motions','Rinse with lukewarm water','Pat dry — never rub'] },
+  { id:3,  line:'C-PRIME', name:'Invisible Sunblock Gel SPF 50',       img:'Brand_assets/products/invisible-sunblock-gel.png',   category:'Sunscreen',           emoji:'☀️', desc:'Weightless SPF 50 gel that protects against UVA, UVB & IR. Non-comedogenic, light silky texture, prevents age spots.',                usage:'AM',    skinTypes:['all','oily','combination'], concerns:['darkspots','acne'],                  why:'Daily SPF is non-negotiable. This gel formula wont clog pores or trigger breakouts.',                                               steps:['Apply as the final step in your AM routine','Use a generous amount — 2 finger lengths for the face','Reapply every 2 hours when outdoors'] },
+  { id:4,  line:'C-PRIME', name:'Fusion Water Sun Protector SPF 50',   img:'Brand_assets/products/fusion-water-sun.png',         category:'Sunscreen',           emoji:'🌊', desc:'Deep skin protection against UVA, UVB, VL & IR. Contains stabilized Vitamin C. Non-comedogenic, hypoallergenic.',                    usage:'AM',    skinTypes:['dry','sensitive','normal'], concerns:['darkspots'],                         why:'Combines SPF with Vitamin C for dual-action sun protection and brightening in one step.',                                           steps:['Apply after serum, before makeup','Blend gently into skin','Reapply after 2 hours'] },
+  { id:5,  line:'C-PRIME', name:'Skin Reviver Gel-Cream',              img:'Brand_assets/products/skin-reviver-gel.png',         category:'Moisturizer',         emoji:'💎', desc:'Collagen-boosting gel-cream for dry and atopic skin. Anti-wrinkle, rejuvenating, improves skin regeneration and appearance.',           usage:'PM',    skinTypes:['dry','sensitive'],          concerns:['wrinkles','dullness','darkspots'],   why:'Your dry skin needs a moisture-barrier boost — this collagen formula repairs while you sleep.',                                     steps:['Apply to clean face at night','Focus on cheeks and dry patches','Layer over your serum'] },
+  { id:6,  line:'C-PRIME', name:'Apricot Cleansing Scrub Gel',         img:'Brand_assets/products/apricot-scrub-gel.png',        category:'Exfoliator',          emoji:'🍑', desc:'Gentle physical exfoliator with natural apricot grains. Rejuvenates skin cells, removes surface impurities, moisturizes.',               usage:'AM/PM', skinTypes:['normal','dry','combination'], concerns:['dullness','darkspots'],             why:'2-3x per week exfoliation will accelerate your tone-evening results significantly.',                                                steps:['Use 2-3 times per week only','Massage gently on wet face for 1 minute','Rinse thoroughly — follow with moisturizer'] },
+  { id:7,  line:'C-PRIME', name:'Instant Keratolytic Gel',             img:'Brand_assets/products/instant-keratolytic.png',      category:'Treatment',           emoji:'⚡', desc:'Removes dead cells, reduces dark spot depth, strengthens collagen, removes excess sebum. Contains stabilized Vitamin C.',                usage:'PM',    skinTypes:['all','oily','combination'], concerns:['darkspots','pores','acne'],           why:'Targeted chemical exfoliation to clear clogged pores and fade pigmentation from the inside out.',                                   steps:['Apply to targeted areas after cleansing','Leave for 5-10 minutes then rinse','Use 2-3x per week max'] },
+  { id:8,  line:'ACNEX',   name:'Anti-Acne Gel',                       img:'Brand_assets/products/anti-acne-gel.png',            category:'Treatment',           emoji:'🎯', desc:'Inhibits acne-causing bacteria activity, reduces sebum production and inflammation, prevents new breakouts from forming.',               usage:'AM/PM', skinTypes:['oily','combination'],       concerns:['acne'],                              why:'Directly targets the bacteria and sebum overproduction driving your breakouts.',                                                    steps:['Apply thin layer to affected areas after cleansing','Let absorb completely before layering products','Use consistently for 4-6 weeks to see full results'] },
+  { id:9,  line:'ACNEX',   name:'Ultra-Hydrating Gel',                 img:'Brand_assets/products/ultra-hydrating-gel.png',      category:'Moisturizer',         emoji:'💧', desc:'Deeply hydrates dehydrated oily skin with an extremely light texture. Matte finish, contains rejuvenating ingredients. Anti-acne, oil-free, non-comedogenic.', usage:'AM/PM', skinTypes:['oily','combination'], concerns:['acne','pores','dehydration'],         why:'Oily skin is often dehydrated — this oil-free gel hydrates without triggering more oil production.',                               steps:['Apply a pea-sized amount to cleansed face','Blend gently — it absorbs fast','Layer SPF on top for AM use'] },
+  { id:10, line:'ACNEX',   name:'Luffa Cleansing Scrub Gel',           img:'Brand_assets/products/luffa-scrub-gel.png',          category:'Exfoliator',          emoji:'🌿', desc:'Suitable for oily skin (face and body). Physical and chemical exfoliation. Unclogs pores, removes dead cells and excess sebum, eliminates blackheads.', usage:'AM/PM', skinTypes:['oily','combination'], concerns:['acne','pores'],                      why:'Dual-action exfoliation specifically formulated for oily, acne-prone skin — unclogs pores and brightens.',                         steps:['Use 2-3 times per week','Massage on wet skin for 60 seconds','Rinse well and follow with oil-free moisturizer'] },
+  { id:11, line:'ACNEX',   name:'Tinted Moisturizing Cream SPF 30',    img:'Brand_assets/products/tinted-moisturizing-spf30.png',category:'Moisturizer + SPF',   emoji:'🌟', desc:'4-in-1: moisturizer, foundation coverage, SPF30 sunscreen, and anti-acne. Mattifies oily skin. Suitable for combination to oily skin.',  usage:'AM',    skinTypes:['oily','combination'],       concerns:['acne','pores'],                      why:'Simplifies your AM routine — one step covers hydration, acne control, SPF, and light coverage.',                                   steps:['Apply as last step of AM routine','Blend evenly across face','Builds light-medium coverage'] },
+  { id:12, line:'ACNEX',   name:'Colorless Moisturizing Cream SPF 30', img:'Brand_assets/products/colorless-moisturizing-spf30.png',category:'Moisturizer + SPF',emoji:'🧴', desc:'3-in-1: moisturizer, sunscreen SPF30, anti-acne. Lightweight, non-comedogenic. Suitable for all oily skin tones.',                       usage:'AM',    skinTypes:['oily','combination'],       concerns:['acne'],                              why:'A no-fuss SPF moisturizer for oily skin — light enough for every day without clogging.',                                           steps:['Apply after serum as a 2-in-1 last step','Suitable under makeup','Reapply SPF if outdoors more than 2 hours'] },
+  { id:13, line:'MATEX',   name:'Night Recovery Cream',                img:'Brand_assets/products/night-recovery-cream.png',     category:'Night Cream',         emoji:'🌙', desc:'Strong moisturizer with collagen and elastin booster for normal to dry skin. Repairs and alleviates inflammation while you sleep.',       usage:'PM',    skinTypes:['dry','normal'],             concerns:['wrinkles','dullness'],               why:"Nighttime is your skin's repair window — this cream maximizes that recovery with collagen-boosting actives.",                       steps:['Apply generously to clean face and neck','Massage in upward motions','Use as last PM step — no rinse needed'] },
+  { id:14, line:'MATEX',   name:'Moist 24',                            img:'Brand_assets/products/moist-24.png',                category:'Moisturizer',         emoji:'⏰', desc:'24-hour deep moisturizer with Retinol and Omega-3 for normal to dry skin. Long-lasting, brightens, anti-inflammatory, absorbs without heavy feeling.', usage:'AM/PM', skinTypes:['dry','normal'],    concerns:['wrinkles','dullness','dehydration'],  why:'Retinol + Omega-3 in a lightweight formula gives you anti-aging benefits without the dryness that pure retinol causes.',            steps:['Apply after serum, morning or night','Works as a standalone moisturizer','Pair with SPF in AM — Retinol increases sun sensitivity'] },
+  { id:15, line:'MATEX',   name:'Lift-Up Lotion',                      img:'Brand_assets/products/lift-up-lotion.png',           category:'Treatment',           emoji:'⬆️', desc:'Anti-aging lotion for sagging skin. Prevents skin aging, reduces wrinkles and fine lines around eyes, lips, and eye contour. Hydrates and increases elasticity.', usage:'AM/PM', skinTypes:['all'],           concerns:['wrinkles'],                          why:'Targeted elasticity restoration for areas most prone to sagging and fine line formation.',                                          steps:['Apply after serum, before moisturizer','Use fingertips to gently press into fine line areas','Can be used morning and night'] },
+  { id:16, line:'MATEX',   name:'Intensive Brightener Cream',          img:'Brand_assets/products/intensive-brightener.png',     category:'Treatment',           emoji:'✨', desc:'Hydroquinone-free brightening cream for all skin types. Contains hyaluronic acid. Anti-spot, hydrating, and illuminating.',               usage:'PM',    skinTypes:['all'],                   concerns:['darkspots','dullness'],               why:'Hydroquinone-free brightening that fades dark spots without irritating sensitive skin — safe for long-term use.',                   steps:['Apply to dark spot areas after serum','Layer before your night cream','Use consistently — visible results in 4-6 weeks'] },
+  { id:17, line:'MATEX',   name:'Invisible Anti-Aging Sunscreen SPF 50',img:'Brand_assets/products/invisible-antiaging-spf50.png',category:'Sunscreen + Anti-aging',emoji:'🛡️',desc:'SPF 50, oil-free. Protects against UVA/UVB/VL/IR while rejuvenating, moisturizing, and fighting wrinkles. Ideal if using retinol or anti-wrinkle actives.', usage:'AM', skinTypes:['all'],                concerns:['wrinkles','darkspots'],               why:'The best anti-aging ingredient is SPF — this one doubles as a daily rejuvenating treatment.',                                      steps:['Apply as your final AM step','Essential if using retinol or acids — they increase sun sensitivity','2 finger lengths for adequate protection'] },
+  { id:18, line:'MATEX',   name:'Eye Firming Treatment Cream',         img:'Brand_assets/products/eye-firming-cream.png',        category:'Eye Cream',           emoji:'👁️', desc:'Anti-wrinkle and anti-dark circle eye cream for all skin types. Strengthening, rejuvenating, and hydrating. Suitable for day and night use.', usage:'AM/PM', skinTypes:['all'],              concerns:['wrinkles','darkspots'],               why:'The eye area is the first to show aging — specialized eye cream prevents and repairs early.',                                       steps:['Use ring finger — gentle pressure only','Apply morning and night after serum','Pat from outer corner inward — never pull'] },
+];
+
+// ─── FARSI PRODUCT NAMES ──────────────────────────────────────────
+const productFaNames = {
+  1:'سرم سی‌پرایم', 2:'پاک‌کننده مایع سیندت', 3:'ژل ضد آفتاب نامرئی SPF 50',
+  4:'محافظ آفتاب فیوژن واتر SPF 50', 5:'ژل‌کرم احیاکننده پوست', 6:'اسکراب زردآلو',
+  7:'ژل کراتولیتیک فوری', 8:'ژل ضد آکنه', 9:'ژل آبرسان فوق‌العاده',
+  10:'اسکراب لوفا', 11:'کرم مرطوب‌کننده رنگی SPF 30', 12:'کرم مرطوب‌کننده بی‌رنگ SPF 30',
+  13:'کرم بازیابی شبانه', 14:'مویست ۲۴', 15:'لوسیون لیفت‌آپ',
+  16:'کرم روشن‌کننده فشرده', 17:'ضد آفتاب ضد پیری نامرئی SPF 50', 18:'کرم سفت‌کننده دور چشم',
+};
+
+// ─── RECOMMENDATIONS ──────────────────────────────────────────────
+function buildRecommendations() {
+  const s = state.survey;
+  const type = s.skinType;
+  const concerns = s.concerns || [];
+
+  const scored = products.map(p => {
+    let score = 0;
+    if (p.skinTypes.includes('all') || p.skinTypes.includes(type)) score += 3;
+    if (p.concerns.some(c => concerns.includes(c))) score += 2 * p.concerns.filter(c => concerns.includes(c)).length;
+    return { ...p, score };
+  });
+
+  scored.sort((a,b) => b.score - a.score);
+  state.recommendations = scored.filter(p => p.score > 0).slice(0, 9);
+  if (state.recommendations.length < 6) state.recommendations = scored.slice(0, 6);
+}
+
+// ─── PRODUCTS SCREEN ─────────────────────────────────────────────
+const lineStyle = {
+  'C-PRIME': { bg: 'linear-gradient(135deg,#FEF0E7 0%,#FDDCC4 100%)', dot: '#F76C1D' },
+  'ACNEX':   { bg: 'linear-gradient(135deg,#EFF6FF 0%,#DBEAFE 100%)', dot: '#3B82F6' },
+  'MATEX':   { bg: 'linear-gradient(135deg,#1C1C1A 0%,#2E2E29 100%)', dot: '#F76C1D' },
+  'COSMEX':  { bg: 'linear-gradient(135deg,#FDF4FF 0%,#F3E8FF 100%)', dot: '#A855F7' },
+  'CORPEX':  { bg: 'linear-gradient(135deg,#F0FDF4 0%,#DCFCE7 100%)', dot: '#22C55E' },
+  'SPORT':   { bg: 'linear-gradient(135deg,#F0F9FF 0%,#E0F2FE 100%)', dot: '#0EA5E9' },
+  'HAIR CARE': { bg: 'linear-gradient(135deg,#FFFBEB 0%,#FEF3C7 100%)', dot: '#F59E0B' },
+};
+
+function renderProducts() {
+  if (!state.recommendations.length) buildRecommendations();
+  const grid = document.getElementById('products-grid');
+  const whyLabel = T('why_title');
+  const addLabel = T('add_to_routine');
+
+  grid.innerHTML = state.recommendations.map(p => {
+    const ls = lineStyle[p.line] || lineStyle['C-PRIME'];
+    const usageBg = p.usage==='AM' ? '#FEF0E7' : p.usage==='PM' ? 'rgba(17,16,8,0.08)' : '#F8F3ED';
+    const usageColor = p.usage==='AM' ? '#F76C1D' : p.usage==='PM' ? '#111008' : '#6B6960';
+    const isMatex = p.line === 'MATEX';
+    const tr = (productTr[currentLang] || {})[p.id] || {};
+    const cat  = tr.cat  || p.category;
+    const desc = tr.desc || p.desc;
+    const why  = tr.why  || p.why;
+    return `
+    <div class="product-card">
+      <div class="product-img-area" style="background:${ls.bg};">
+        <img src="${p.img}" alt="${p.name}" style="height:100%;width:100%;object-fit:contain;padding:12px;position:relative;z-index:1;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+        <span class="p-emoji" style="display:none;">${p.emoji}</span>
+        <span class="absolute top-3 end-3 text-xs font-semibold px-2.5 py-1 rounded-full" style="background:white;color:${usageColor};letter-spacing:0.04em;">${p.usage}</span>
+        <span class="absolute bottom-3 start-3 text-xs font-semibold tracking-widest uppercase" style="color:${isMatex ? 'rgba(247,108,29,0.9)' : ls.dot};letter-spacing:0.08em;">${p.line}</span>
+      </div>
+      <div class="p-5">
+        <div class="mb-3">
+          <div class="font-semibold text-ink mb-0.5" style="font-size:0.95rem;line-height:1.3;">${p.name}</div>
+          <div class="text-xs text-ink-40 font-medium uppercase tracking-wider">${cat}</div>
+        </div>
+        <p class="text-xs text-ink-60 leading-relaxed mb-3" style="line-height:1.65;">${desc}</p>
+        <div class="rounded-xl p-3" style="background:#FEF8F4;border-inline-start:3px solid #F76C1D;">
+          <div class="text-xs font-semibold text-orange mb-1">${whyLabel}</div>
+          <div class="text-xs text-ink-60 leading-relaxed">${why}</div>
+        </div>
+      </div>
+      <div class="px-5 pb-5">
+        <button class="btn-primary w-full" style="padding:11px;" onclick="alert('${p.name.replace(/'/g,"\\'")} added to routine.')">
+          ${addLabel}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── ROUTINE BUILDER ─────────────────────────────────────────────
+function renderRoutine() {
+  if (!state.recommendations.length) buildRecommendations();
+
+  const allRecs = state.recommendations;
+  const amProducts = allRecs.filter(p => p.usage === 'AM' || p.usage === 'AM/PM').slice(0, 4);
+  const usedInAM = new Set(amProducts.map(p => p.id));
+  const pmProducts = allRecs
+    .filter(p => (p.usage === 'PM' || p.usage === 'AM/PM') && !usedInAM.has(p.id))
+    .concat(allRecs.filter(p => p.usage === 'PM' && usedInAM.has(p.id)))
+    .slice(0, 4);
+
+  const renderStep = (p, i) => {
+    const faName = (currentLang === 'fa' && productFaNames[p.id]) ? productFaNames[p.id] : '';
+    return `
+    <div class="routine-step" data-num="${i+1}" style="padding-left:28px;margin-left:12px;">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl overflow-hidden flex-shrink-0" style="background:#F8F3ED;">
+          <img src="${p.img}" alt="${p.name}" style="width:100%;height:100%;object-fit:contain;padding:4px;" onerror="this.outerHTML='<span style=\\'font-size:1.1rem;line-height:2.25rem;display:block;text-align:center;\\'>${p.emoji}</span>';" />
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-medium tracking-widest uppercase text-orange mb-0.5">${p.line}</div>
+          <div class="text-sm font-semibold text-ink leading-snug" style="margin-bottom:${faName?'1px':'4px'};">${p.name}</div>
+          ${faName ? `<div class="text-xs text-ink-60 leading-snug mb-1" style="font-family:inherit;">${faName}</div>` : ''}
+          <div class="text-xs text-ink-60 leading-relaxed">${p.steps[0]}</div>
+        </div>
+      </div>
+    </div>`;
+  };
+
+  document.getElementById('routine-am').innerHTML = amProducts.map(renderStep).join('');
+  document.getElementById('routine-pm').innerHTML = pmProducts.map(renderStep).join('');
+
+  const tips = [
+    { icon:'⏰', title: T('tip1_t'), text: T('tip1_d') },
+    { icon:'☀️', title: T('tip2_t'), text: T('tip2_d') },
+    { icon:'💧', title: T('tip3_t'), text: T('tip3_d') },
+  ];
+  document.getElementById('routine-tips').innerHTML = tips.map(t => `
+    <div>
+      <div class="text-2xl mb-3">${t.icon}</div>
+      <div class="text-sm font-medium text-white mb-1">${t.title}</div>
+      <div class="text-xs leading-relaxed" style="color:rgba(255,255,255,0.5);">${t.text}</div>
+    </div>`).join('');
+}
+
+// ─── BACKEND STUB ─────────────────────────────────────────────────
+function sendResultsToServer(data) {
+  console.log('[SelfX] Results payload:', JSON.stringify(data, null, 2));
+  // TODO: replace with real API call
+  // return fetch('/api/results', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+  return Promise.resolve({ success: true });
+}
+
+// ─── EMAIL CAPTURE ────────────────────────────────────────────────
+function submitEmail() {
+  const input = document.getElementById('email-input');
+  const email = (input ? input.value : '').trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (input) { input.style.borderColor = '#F76C1D'; input.style.boxShadow = '0 0 0 3px rgba(247,108,29,0.18)'; input.focus(); }
+    return;
+  }
+  const data = {
+    email,
+    skinType: state.survey.skinType,
+    concerns: state.survey.concerns || [],
+    scores: state.scores,
+    recommendedProducts: state.recommendations.map(p => ({ id:p.id, name:p.name, line:p.line, usage:p.usage })),
+  };
+  sendResultsToServer(data);
+  document.getElementById('email-form-wrap').classList.add('hidden');
+  document.getElementById('email-success').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
